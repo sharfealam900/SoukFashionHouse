@@ -1,3 +1,4 @@
+
 import express from "express";
 import dotenv from "dotenv";
 import cors from "cors";
@@ -28,6 +29,7 @@ const allowedOrigins = [
   "http://localhost:5173",
   "http://localhost:5174",
   "https://souk-fashion-house-intk.vercel.app",
+  "https://souk-fashion-house-8bsi-46gz6prww-sharfealam900s-projects.vercel.app",
   "https://soukfashionhouse.com",
   "https://www.soukfashionhouse.com",
   process.env.CLIENT_URL,
@@ -36,15 +38,11 @@ const allowedOrigins = [
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin) {
+      if (!origin || allowedOrigins.includes(origin)) {
         return callback(null, true);
       }
 
-      if (allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
-
-      console.log("❌ CORS blocked origin:", origin);
+      console.error("CORS blocked origin:", origin);
       return callback(new Error(`CORS blocked: ${origin}`));
     },
     credentials: true,
@@ -67,8 +65,6 @@ app.get("/", (req, res) => {
   });
 });
 
-// Your routes...
-
 app.use("/api/v1/users", userRoutes);
 app.use("/api/v1/categories", categoryRoutes);
 app.use("/api/v1/products", productRoutes);
@@ -76,19 +72,17 @@ app.use("/api/v1/cart", cartRoute);
 app.use("/api/v1/orders", orderRoute);
 app.use("/api/v1/wishlist", wishlistRoutes);
 app.use("/api/v1/reviews", reviewRoutes);
+
 app.use("/api/v1/admin", (req, res, next) => {
-  console.log("✅ Admin route reached:", req.method, req.originalUrl);next();});
+  console.log("Admin route reached:", req.method, req.originalUrl);
+  next();
+});
 
 app.use("/api/v1/admin", adminRoutes);
-
 app.use("/api/v1/coupons", couponRoutes);
-
- app.use("/api/v1/subscribers", subscriberRoutes);
-
- app.use("/api/v1/banners", bannerRoutes);
-
- app.use("/api/v1/contact", contactRoutes);
-
- app.use("/api/v1/payment", paymentRoutes);
+app.use("/api/v1/subscribers", subscriberRoutes);
+app.use("/api/v1/banners", bannerRoutes);
+app.use("/api/v1/contact", contactRoutes);
+app.use("/api/v1/payment", paymentRoutes);
 
 export default app;
