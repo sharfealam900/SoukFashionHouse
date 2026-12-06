@@ -17,7 +17,7 @@ export default function CartSummary({ items }) {
     return total + price * item.quantity;
   }, 0);
 
-  const shipping = subtotal >= 2999 ? 0 : 199;
+  const shipping = subtotal >= 2999 ? 0 : 1;
 
   const total = subtotal + shipping;
 

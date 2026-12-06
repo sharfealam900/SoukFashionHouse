@@ -44,7 +44,7 @@ export default function OrderSummary({
   // SHIPPING
   // --------------------------------------------------
 
-  const shipping = subtotal >= 2999 ? 0 : 199;
+  const shipping = subtotal >= 2999 ? 0 : 1;
 
   const total = subtotal + shipping;
 
