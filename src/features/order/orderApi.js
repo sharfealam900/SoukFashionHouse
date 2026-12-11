@@ -1,8 +1,5 @@
-import api from "../../api/axios";
 
-// ==========================
-// USER
-// ==========================
+import api from "../../api/axios";
 
 export const placeOrder = (orderData) =>
   api.post("/orders", orderData);
@@ -16,10 +13,20 @@ export const getOrderDetails = (orderId) =>
 export const cancelOrder = (orderId) =>
   api.put(`/orders/cancel/${orderId}`);
 
+export const submitReturnRequest = (formData) =>
+  api.post("/orders/return-request", formData);
 
-// ==========================
-// RAZORPAY
-// ==========================
+export const getMyReturnRequests = () =>
+  api.get("/orders/my-return-requests");
+
+export const getAllReturnRequests = () =>
+  api.get("/orders/admin/return-requests");
+
+export const updateReturnRequestStatus = (
+  returnId,
+  updateData
+) =>
+  api.put(`/orders/admin/return-requests/${returnId}`, updateData);
 
 export const createRazorpayOrder = async ({
   shippingAddress,
@@ -35,7 +42,6 @@ export const createRazorpayOrder = async ({
 
   return data;
 };
-
 
 export const verifyRazorpayPayment = async ({
   razorpay_order_id,
@@ -58,11 +64,6 @@ export const verifyRazorpayPayment = async ({
   return data;
 };
 
-
-// ==========================
-// ADMIN
-// ==========================
-
 export const getAllOrders = () =>
   api.get("/admin/orders");
 
@@ -74,11 +75,7 @@ export const updateOrderStatus = (
     orderStatus,
   });
 
-
 export const exportOrdersExcel = () =>
-  api.get(
-    "/orders/admin/export/excel",
-    {
-      responseType: "blob",
-    }
-  );
+  api.get("/orders/admin/export/excel", {
+    responseType: "blob",
+  });

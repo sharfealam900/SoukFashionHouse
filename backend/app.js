@@ -85,4 +85,53 @@ app.use("/api/v1/banners", bannerRoutes);
 app.use("/api/v1/contact", contactRoutes);
 app.use("/api/v1/payment", paymentRoutes);
 
+
+
+
+
+
+
+
+app.use((err, req, res, next) => {
+  console.error("API Error:", err.message);
+
+  if (err.code === "LIMIT_FILE_SIZE") {
+    return res.status(400).json({
+      success: false,
+      message: "Each image must be 5 MB or smaller",
+    });
+  }
+
+  if (err.code === "LIMIT_FILE_COUNT") {
+    return res.status(400).json({
+      success: false,
+      message: "You can upload a maximum of 3 images",
+    });
+  }
+
+  if (err.message === "Only image files are allowed") {
+    return res.status(400).json({
+      success: false,
+      message: err.message,
+    });
+  }
+
+  if (err.message?.startsWith("CORS blocked:")) {
+    return res.status(403).json({
+      success: false,
+      message: "Origin not allowed",
+    });
+  }
+
+  return res.status(err.status || 500).json({
+    success: false,
+    message:
+      err.status && err.status < 500
+        ? err.message
+        : "Internal server error",
+  });
+});
+
+
+
 export default app;
