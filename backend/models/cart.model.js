@@ -16,7 +16,7 @@ const cartItemSchema = new mongoose.Schema(
 
     size: {
       type: Number,
-      required: null,
+      required: false,
     },
 
     color: {

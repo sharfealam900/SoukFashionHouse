@@ -18,13 +18,26 @@ export const addToCart = async (req, res) => {
       return res.status(404).json({ success: false, message: "Product not found" });
     }
 
-    const colorVariants = Array.isArray(product.colorVariants) ? product.colorVariants : [];
-    if (colorVariants.length > 0) {
-      const colorExists = colorVariants.some(
-        (variant) => variant.name.toLowerCase() === selectedColor.toLowerCase()
+    const availableColors =
+      Array.isArray(product.colorVariants) &&
+        product.colorVariants.length > 0
+        ? product.colorVariants.map((variant) => variant.name)
+        : Array.isArray(product.colors)
+          ? product.colors
+          : [];
+
+    if (availableColors.length > 0) {
+      const colorExists = availableColors.some(
+        (color) =>
+          String(color).trim().toLowerCase() ===
+          selectedColor.toLowerCase()
       );
+
       if (!colorExists) {
-        return res.status(400).json({ success: false, message: "Please select a valid color" });
+        return res.status(400).json({
+          success: false,
+          message: "Please select a valid color",
+        });
       }
     }
 

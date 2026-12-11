@@ -4,7 +4,7 @@ import Cart from "../models/cart.model.js";
 import Product from "../models/product.model.js";
 import Coupon from "../models/coupon.model.js";
 import ExcelJS from "exceljs";
-
+import sendOrderNotification from "../utils/sendOrderNotification.js";
 
 
 
@@ -173,7 +173,7 @@ export const placeOrder = async (req, res) => {
         });
       }
 
-  
+
 
       if (couponCode) {
 
@@ -344,7 +344,7 @@ export const placeOrder = async (req, res) => {
         await product.save({ session });
       }
 
- 
+
 
       createdOrder = await Order.create(
         [
@@ -419,7 +419,24 @@ export const placeOrder = async (req, res) => {
       });
     });
 
+    try {
+      const orderForEmail = await Order.findById(createdOrder._id)
+        .populate("items.product", "name sku images");
 
+      if (orderForEmail) {
+        const emailResult = await sendOrderNotification(orderForEmail);
+
+        console.log(
+          "NEW ORDER EMAIL SENT:",
+          emailResult.messageId
+        );
+      }
+    } catch (emailError) {
+      console.error(
+        "NEW ORDER EMAIL FAILED:",
+        emailError.message
+      );
+    }
 
     return res.status(201).json({
       success: true,

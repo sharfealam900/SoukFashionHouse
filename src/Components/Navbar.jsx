@@ -408,7 +408,7 @@ const logoutHandler = async () => {
                   {categories.map((cat) => (
                     <Link
                       key={cat._id}
-                      to={`/shop?category=${cat.slug}`}
+                     to={`/category/${cat.slug}`}
                       onClick={() =>
                         setDropdown(false)
                       }
@@ -828,7 +828,7 @@ const logoutHandler = async () => {
             {categories.map((cat) => (
               <Link
                 key={cat._id}
-                to={`/shop?category=${cat.slug}`}
+                to={`/category/${cat.slug}`}
                 onClick={closeMobileMenu}
                 className="mobile-category-item"
               >

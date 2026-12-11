@@ -11,6 +11,7 @@ import AdminRoute from "./Components/AdminRoute";
 
 const Home = lazy(() => import("./Pages/Home"));
 const Shop = lazy(() => import("./Pages/Shop"));
+const CategoryProducts = lazy(() => import("./Pages/CategoryProducts"));
 const ProductDetails = lazy(() => import("./Pages/ProductDetails"));
 const About = lazy(() => import("./Pages/About"));
 const Contact = lazy(() => import("./Pages/Contact"));
@@ -106,6 +107,7 @@ function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/shop" element={<Shop />} />
+          <Route path="/category/:categorySlug" element={<CategoryProducts />} />
           <Route path="/products/:id" element={<ProductDetails />} />
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />

@@ -97,7 +97,7 @@ export default function AdminOrders() {
     } catch (error) {
       toast.error(
         error.response?.data?.message ||
-          "Failed to fetch orders"
+        "Failed to fetch orders"
       );
     } finally {
       setLoading(false);
@@ -237,7 +237,7 @@ export default function AdminOrders() {
     } catch (error) {
       toast.error(
         error.response?.data?.message ||
-          "Unable to update order"
+        "Unable to update order"
       );
     }
   };
@@ -759,7 +759,7 @@ export default function AdminOrders() {
           }}
         >
 
-          <div className="modal-dialog modal-lg modal-dialog-scrollable">
+          <div className="modal-dialog modal-xl modal-dialog-scrollable">
 
             <div className="modal-content">
 
@@ -867,41 +867,89 @@ export default function AdminOrders() {
 
                 <hr />
 
-                <h5 className="mb-3">
-                  Ordered Products
-                </h5>
 
-                {selectedOrder.items?.map(
-                  (item, index) => (
+                <h5 className="mb-3">Ordered Products</h5>
 
+                {selectedOrder.items?.map((item, index) => {
+                  const product = item.product;
+                  const image = product?.images?.[0]?.url;
+                  const quantity = Number(item.quantity || 0);
+                  const price = Number(item.price || 0);
+                  const lineTotal = price * quantity;
+
+                  return (
                     <div
                       key={item._id || index}
-                      className="d-flex justify-content-between align-items-center border rounded p-3 mb-3"
+                      className="border rounded p-3 mb-3"
                     >
+                      <div className="row g-3 align-items-center">
+                        <div className="col-4 col-md-3">
+                          {image ? (
+                            <img
+                              src={image}
+                              alt={product?.name || "Product"}
+                              className="img-fluid rounded border"
+                              style={{
+                                width: "100%",
+                                height: "170px",
+                                objectFit: "contain",
+                                background: "#f8f8f8",
+                              }}
+                            />
+                          ) : (
+                            <div
+                              className="d-flex align-items-center justify-content-center bg-light rounded border"
+                              style={{ height: "170px" }}
+                            >
+                              <span className="text-muted small">
+                                Image unavailable
+                              </span>
+                            </div>
+                          )}
+                        </div>
 
-                      <div>
+                        <div className="col-8 col-md-9">
+                          <h5 className="fw-bold mb-2">
+                            {product?.name || "Product unavailable"}
+                          </h5>
 
-                        <h6 className="mb-1">
-                          {item.product?.name}
-                        </h6>
+                          <div className="row g-2 small">
+                            <div className="col-sm-6">
+                              <strong>SKU:</strong> {product?.sku || "N/A"}
+                            </div>
 
-                        <small className="text-muted">
-                          Quantity :{" "}
-                          {item.quantity}
-                        </small>
+                            <div className="col-sm-6">
+                              <strong>Quantity:</strong> {quantity}
+                            </div>
 
+                            <div className="col-sm-6">
+                              <strong>Size:</strong> {item.size || "N/A"}
+                            </div>
+
+                            <div className="col-sm-6">
+                              <strong>Color:</strong> {item.color || "N/A"}
+                            </div>
+
+                            <div className="col-sm-6">
+                              <strong>Unit Price:</strong>{" "}
+                              ₹{price.toLocaleString("en-IN")}
+                            </div>
+
+                            <div className="col-sm-6">
+                              <strong>Product Total:</strong>{" "}
+                              <span className="fw-bold text-success">
+                                ₹{lineTotal.toLocaleString("en-IN")}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
                       </div>
-
-                      <div className="fw-bold">
-                        ₹{item.price}
-                      </div>
-
                     </div>
-
-                  )
-                )}
+                  );
+                })}
 
                 <hr />
+
 
                 <div className="border rounded p-3">
 
