@@ -293,7 +293,7 @@ export default function OrderDetails() {
                             </p>
                         </div>
 
-                        <Link to="/orders" className="order-back-link">
+                        <Link to="/my-orders" className="order-back-link">
                             <span>←</span> My Orders
                         </Link>
                     </div>
