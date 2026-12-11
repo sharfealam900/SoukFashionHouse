@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
+import useQueryParams from "../hooks/useQueryParams";
 import { Helmet } from "react-helmet-async";
 import {
     FaMinus,
@@ -99,6 +100,8 @@ const getProductDetailRows = (product) => {
 
 const ProductDetails = () => {
     const { id } = useParams();
+    const { searchParams, updateParams, } = useQueryParams();
+
     const dispatch = useDispatch();
 
     const wishlist = useSelector(
@@ -111,8 +114,15 @@ const ProductDetails = () => {
     const [selectedImage, setSelectedImage] = useState(0);
     const [quantity, setQuantity] = useState(1);
 
-    const [selectedSize, setSelectedSize] = useState(null);
-    const [selectedColor, setSelectedColor] = useState("");
+    const [selectedSize, setSelectedSize] = useState(() => {
+        const value = searchParams.get("size");
+        return value !== null && value !== "" && Number.isFinite(Number(value))
+            ? Number(value)
+            : null;
+    });
+    const [selectedColor, setSelectedColor] = useState(
+        () => searchParams.get("color") || ""
+    );
 
     const [relatedProducts, setRelatedProducts] = useState([]);
 
@@ -159,6 +169,48 @@ const ProductDetails = () => {
 
         return product?.images || [];
     }, [product, selectedVariant]);
+
+    useEffect(() => {
+        if (!product) {
+            return;
+        }
+
+        const requestedColor = searchParams.get("color");
+        const requestedSize = searchParams.get("size");
+
+        const matchingColor = colorVariants.find(
+            (variant) =>
+                variant.name?.toLowerCase() === requestedColor?.toLowerCase()
+        );
+
+        const matchingSize = product.sizes?.find(
+            (item) => Number(item.size) === Number(requestedSize)
+        );
+
+        setSelectedColor(
+            matchingColor?.name || colorVariants[0]?.name || ""
+        );
+
+        setSelectedSize(
+            matchingSize ? Number(matchingSize.size) : null
+        );
+    }, [product, searchParams, colorVariants]);
+
+    const updateVariantQuery = (key, value) => {
+        updateParams({
+            [key]: value,
+        });
+    };
+
+    const handleColorChange = (color) => {
+        setSelectedColor(color);
+        updateVariantQuery("color", color);
+    };
+
+    const handleSizeChange = (size) => {
+        setSelectedSize(size);
+        updateVariantQuery("size", size);
+    };
 
     const availableStock =
         selectedSize !== null &&
@@ -978,9 +1030,7 @@ const ProductDetails = () => {
                                                                 : ""
                                                             }`}
                                                         onClick={() => {
-                                                            setSelectedSize(
-                                                                size
-                                                            );
+                                                            handleSizeChange(size);
 
                                                             setQuantity(
                                                                 (value) =>
@@ -1029,7 +1079,7 @@ const ProductDetails = () => {
                                                         : ""
                                                         }`}
                                                     onClick={() =>
-                                                        setSelectedColor(
+                                                        handleColorChange(
                                                             variant.name
                                                         )
                                                     }

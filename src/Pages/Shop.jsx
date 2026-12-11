@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Search, SlidersHorizontal, X } from "lucide-react";
@@ -6,19 +7,27 @@ import Navbar from "../Components/Navbar";
 import Footer from "../Components/Footer";
 import SEO from "../Components/SEO";
 import { getProducts } from "../features/product/productApi";
+import useQueryParams from "../hooks/useQueryParams";
 
 export default function Shop() {
     const [products, setProducts] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
-    const [search, setSearch] = useState("");
-    const [category, setCategory] = useState("all");
-    const [sort, setSort] = useState("featured");
+    const {
+        searchParams,
+        updateParams,
+    } = useQueryParams();
+
+    const search = searchParams.get("search") || "";
+    const category = searchParams.get("category") || "all";
+    const sort = searchParams.get("sort") || "featured";
+
+    const parsedPage = Number.parseInt(searchParams.get("page") || "1", 10);
+    const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
 
     const [showFilters, setShowFilters] = useState(false);
 
-    const [page, setPage] = useState(1);
     const [total, setTotal] = useState(0);
     const [totalPages, setTotalPages] = useState(1);
     const [hasNextPage, setHasNextPage] = useState(false);
@@ -26,15 +35,23 @@ export default function Shop() {
 
     const limit = 20;
 
-    useEffect(() => {
-        const timer = setTimeout(() => {
-            fetchProducts();
-        }, 300);
+    const updateShopParams = (updates, replace = false) => {
+        const normalizedUpdates = { ...updates };
 
-        return () => {
-            clearTimeout(timer);
-        };
-    }, [page, search, category, sort]);
+        if (normalizedUpdates.category === "all") {
+            normalizedUpdates.category = null;
+        }
+
+        if (normalizedUpdates.sort === "featured") {
+            normalizedUpdates.sort = null;
+        }
+
+        if (Number(normalizedUpdates.page) === 1) {
+            normalizedUpdates.page = null;
+        }
+
+        updateParams(normalizedUpdates, { replace });
+    };
 
     const fetchProducts = async () => {
         try {
@@ -50,31 +67,12 @@ export default function Shop() {
             });
 
             setProducts(data?.products || []);
-
-            setTotal(
-                data?.pagination?.total || 0
-            );
-
-            setTotalPages(
-                data?.pagination?.totalPages || 1
-            );
-
-            setHasNextPage(
-                Boolean(
-                    data?.pagination?.hasNextPage
-                )
-            );
-
-            setHasPreviousPage(
-                Boolean(
-                    data?.pagination?.hasPreviousPage
-                )
-            );
+            setTotal(data?.pagination?.total || 0);
+            setTotalPages(data?.pagination?.totalPages || 1);
+            setHasNextPage(Boolean(data?.pagination?.hasNextPage));
+            setHasPreviousPage(Boolean(data?.pagination?.hasPreviousPage));
         } catch (err) {
-            console.error(
-                "Shop Products Error:",
-                err
-            );
+            console.error("Shop Products Error:", err);
 
             setError(
                 err?.response?.data?.message ||
@@ -87,45 +85,62 @@ export default function Shop() {
         }
     };
 
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            fetchProducts();
+        }, 300);
+
+        return () => clearTimeout(timer);
+    }, [page, search, category, sort]);
+
     const handleSearchChange = (value) => {
-        setSearch(value);
-        setPage(1);
+        updateShopParams(
+            {
+                search: value,
+                page: 1,
+            },
+            true
+        );
     };
 
     const handleCategoryChange = (value) => {
-        setCategory(value);
-        setPage(1);
+        updateShopParams({
+            category: value,
+            page: 1,
+        });
     };
 
     const handleSortChange = (value) => {
-        setSort(value);
-        setPage(1);
+        updateShopParams({
+            sort: value,
+            page: 1,
+        });
+    };
+
+    const handlePageChange = (value) => {
+        updateShopParams({
+            page: value,
+        });
     };
 
     const clearFilters = () => {
-        setSearch("");
-        setCategory("all");
-        setSort("featured");
-        setPage(1);
+        updateShopParams({
+            search: "",
+            category: "all",
+            sort: "featured",
+            page: 1,
+        });
     };
 
     const getProductPrice = (product) => {
-        const price = Number(
-            product?.price || 0
-        );
-
-        const discount = Number(
-            product?.discount || 0
-        );
+        const price = Number(product?.price || 0);
+        const discount = Number(product?.discount || 0);
 
         if (discount <= 0) {
             return price;
         }
 
-        return (
-            price -
-            (price * discount) / 100
-        );
+        return price - (price * discount) / 100;
     };
 
     const getProductImage = (product) => {
@@ -133,18 +148,13 @@ export default function Shop() {
             return "/logo.jpg";
         }
 
-        const firstImage =
-            product.images[0];
+        const firstImage = product.images[0];
 
         if (typeof firstImage === "string") {
             return firstImage;
         }
 
-        return (
-            firstImage?.url ||
-            firstImage?.secure_url ||
-            "/logo.jpg"
-        );
+        return firstImage?.url || firstImage?.secure_url || "/logo.jpg";
     };
 
     const hasActiveFilters =
@@ -164,7 +174,6 @@ export default function Shop() {
             <Navbar />
 
             <main className="shop-page">
-
                 <section className="shop-hero">
                     <div className="shop-hero-content">
                         <span className="shop-eyebrow">
@@ -173,10 +182,7 @@ export default function Shop() {
 
                         <h1>
                             Discover Your
-                            <span>
-                                {" "}
-                                Signature Style
-                            </span>
+                            <span>{" "}Signature Style</span>
                         </h1>
 
                         <p>
@@ -188,24 +194,18 @@ export default function Shop() {
                 </section>
 
                 <section className="shop-container">
-
                     <div className="shop-topbar">
-
                         <div>
                             <span className="shop-result-label">
                                 OUR COLLECTION
                             </span>
 
-                            <h2>
-                                Shop All
-                            </h2>
+                            <h2>Shop All</h2>
 
                             {!loading && (
                                 <p>
                                     {total}{" "}
-                                    {total === 1
-                                        ? "product"
-                                        : "products"}
+                                    {total === 1 ? "product" : "products"}
                                 </p>
                             )}
                         </div>
@@ -213,33 +213,19 @@ export default function Shop() {
                         <button
                             type="button"
                             className="shop-filter-toggle"
-                            onClick={() =>
-                                setShowFilters(
-                                    !showFilters
-                                )
-                            }
+                            onClick={() => setShowFilters(!showFilters)}
                         >
-                            <SlidersHorizontal
-                                size={18}
-                            />
-
-                            <span>
-                                Filters
-                            </span>
+                            <SlidersHorizontal size={18} />
+                            <span>Filters</span>
                         </button>
-
                     </div>
 
                     <div
                         className={`shop-filters ${
-                            showFilters
-                                ? "shop-filters-open"
-                                : ""
+                            showFilters ? "shop-filters-open" : ""
                         }`}
                     >
-
                         <div className="shop-search">
-
                             <Search size={18} />
 
                             <input
@@ -247,53 +233,39 @@ export default function Shop() {
                                 placeholder="Search products..."
                                 value={search}
                                 onChange={(e) =>
-                                    handleSearchChange(
-                                        e.target.value
-                                    )
+                                    handleSearchChange(e.target.value)
                                 }
                             />
 
                             {search && (
                                 <button
                                     type="button"
-                                    onClick={() =>
-                                        handleSearchChange(
-                                            ""
-                                        )
-                                    }
+                                    onClick={() => handleSearchChange("")}
                                     aria-label="Clear search"
                                 >
                                     <X size={16} />
                                 </button>
                             )}
-
                         </div>
 
                         <div className="shop-category-filter">
-
                             <select
                                 value={category}
                                 onChange={(e) =>
-                                    handleCategoryChange(
-                                        e.target.value
-                                    )
+                                    handleCategoryChange(e.target.value)
                                 }
                             >
                                 <option value="all">
                                     All Categories
                                 </option>
                             </select>
-
                         </div>
 
                         <div className="shop-sort">
-
                             <select
                                 value={sort}
                                 onChange={(e) =>
-                                    handleSortChange(
-                                        e.target.value
-                                    )
+                                    handleSortChange(e.target.value)
                                 }
                             >
                                 <option value="featured">
@@ -312,7 +284,6 @@ export default function Shop() {
                                     Price: High to Low
                                 </option>
                             </select>
-
                         </div>
 
                         {hasActiveFilters && (
@@ -324,7 +295,6 @@ export default function Shop() {
                                 Clear All
                             </button>
                         )}
-
                     </div>
 
                     {error && (
@@ -342,10 +312,7 @@ export default function Shop() {
 
                     {loading && (
                         <div className="shop-product-grid">
-
-                            {Array.from({
-                                length: 8,
-                            }).map((_, index) => (
+                            {Array.from({ length: 8 }).map((_, index) => (
                                 <div
                                     className="shop-skeleton-card"
                                     key={index}
@@ -356,217 +323,130 @@ export default function Shop() {
                                     <div className="shop-skeleton-price" />
                                 </div>
                             ))}
-
                         </div>
                     )}
 
-                    {!loading &&
-                        !error &&
-                        products.length > 0 && (
-                            <div className="shop-product-grid">
+                    {!loading && !error && products.length > 0 && (
+                        <div className="shop-product-grid">
+                            {products.map((product) => {
+                                const finalPrice = getProductPrice(product);
+                                const originalPrice = Number(product?.price || 0);
+                                const discount = Number(product?.discount || 0);
 
-                                {products.map(
-                                    (product) => {
-                                        const finalPrice =
-                                            getProductPrice(
-                                                product
-                                            );
-
-                                        const originalPrice =
-                                            Number(
-                                                product?.price ||
-                                                0
-                                            );
-
-                                        const discount =
-                                            Number(
-                                                product?.discount ||
-                                                0
-                                            );
-
-                                        return (
-                                            <Link
-                                                key={
-                                                    product._id
+                                return (
+                                    <Link
+                                        key={product._id}
+                                        to={`/products/${product.slug}`}
+                                        className="shop-product-card"
+                                    >
+                                        <div className="shop-product-image">
+                                            <img
+                                                src={getProductImage(product)}
+                                                alt={
+                                                    product?.name ||
+                                                    "Fashion product"
                                                 }
-                                                to={`/products/${product.slug}`}
-                                                className="shop-product-card"
-                                            >
+                                                loading="lazy"
+                                                decoding="async"
+                                            />
 
-                                                <div className="shop-product-image">
+                                            {discount > 0 && (
+                                                <span className="shop-discount-badge">
+                                                    -{discount}%
+                                                </span>
+                                            )}
 
-                                                    <img
-                                                        src={getProductImage(
-                                                            product
-                                                        )}
-                                                        alt={
-                                                            product?.name ||
-                                                            "Fashion product"
-                                                        }
-                                                        loading="lazy"
-                                                        decoding="async"
-                                                    />
+                                            {product?.stock <= 0 && (
+                                                <span className="shop-stock-badge">
+                                                    OUT OF STOCK
+                                                </span>
+                                            )}
+                                        </div>
 
-                                                    {discount >
-                                                        0 && (
-                                                        <span className="shop-discount-badge">
-                                                            -
-                                                            {
-                                                                discount
-                                                            }
-                                                            %
-                                                        </span>
-                                                    )}
+                                        <div className="shop-product-info">
+                                            <span className="shop-product-category">
+                                                {product?.category?.name}
+                                            </span>
 
-                                                    {product?.stock <=
-                                                        0 && (
-                                                        <span className="shop-stock-badge">
-                                                            OUT OF STOCK
-                                                        </span>
-                                                    )}
+                                            <h3>{product?.name}</h3>
 
-                                                </div>
+                                            <div className="shop-product-price">
+                                                <strong>
+                                                    ₹
+                                                    {finalPrice.toLocaleString("en-IN")}
+                                                </strong>
 
-                                                <div className="shop-product-info">
-
-                                                    <span className="shop-product-category">
-                                                        {
-                                                            product
-                                                                ?.category
-                                                                ?.name
-                                                        }
+                                                {discount > 0 && (
+                                                    <span>
+                                                        ₹
+                                                        {originalPrice.toLocaleString("en-IN")}
                                                     </span>
+                                                )}
+                                            </div>
 
-                                                    <h3>
-                                                        {
-                                                            product?.name
-                                                        }
-                                                    </h3>
+                                            <div className="shop-product-view">
+                                                <span>View Product</span>
+                                                <span>→</span>
+                                            </div>
+                                        </div>
+                                    </Link>
+                                );
+                            })}
+                        </div>
+                    )}
 
-                                                    <div className="shop-product-price">
-
-                                                        <strong>
-                                                            ₹
-                                                            {finalPrice.toLocaleString(
-                                                                "en-IN"
-                                                            )}
-                                                        </strong>
-
-                                                        {discount >
-                                                            0 && (
-                                                            <span>
-                                                                ₹
-                                                                {originalPrice.toLocaleString(
-                                                                    "en-IN"
-                                                                )}
-                                                            </span>
-                                                        )}
-
-                                                    </div>
-
-                                                    <div className="shop-product-view">
-
-                                                        <span>
-                                                            View
-                                                            Product
-                                                        </span>
-
-                                                        <span>
-                                                            →
-                                                        </span>
-
-                                                    </div>
-
-                                                </div>
-
-                                            </Link>
-                                        );
-                                    }
-                                )}
-
+                    {!loading && !error && products.length === 0 && (
+                        <div className="shop-empty">
+                            <div className="shop-empty-icon">
+                                <Search size={28} />
                             </div>
-                        )}
 
-                    {!loading &&
-                        !error &&
-                        products.length === 0 && (
-                            <div className="shop-empty">
+                            <h3>No products found</h3>
 
-                                <div className="shop-empty-icon">
-                                    <Search size={28} />
-                                </div>
+                            <p>
+                                Try changing your search or filters
+                                to discover something new.
+                            </p>
 
-                                <h3>
-                                    No products found
-                                </h3>
+                            <button
+                                type="button"
+                                onClick={clearFilters}
+                            >
+                                View All Products
+                            </button>
+                        </div>
+                    )}
 
-                                <p>
-                                    Try changing your search
-                                    or filters to discover
-                                    something new.
-                                </p>
+                    {!loading && !error && totalPages > 1 && (
+                        <div className="shop-pagination">
+                            <button
+                                type="button"
+                                disabled={!hasPreviousPage}
+                                onClick={() =>
+                                    handlePageChange(Math.max(page - 1, 1))
+                                }
+                            >
+                                Previous
+                            </button>
 
-                                <button
-                                    type="button"
-                                    onClick={clearFilters}
-                                >
-                                    View All Products
-                                </button>
+                            <span>
+                                Page {page} of {totalPages}
+                            </span>
 
-                            </div>
-                        )}
-
-                    {!loading &&
-                        !error &&
-                        totalPages > 1 && (
-                            <div className="shop-pagination">
-
-                                <button
-                                    type="button"
-                                    disabled={
-                                        !hasPreviousPage
-                                    }
-                                    onClick={() =>
-                                        setPage(
-                                            (current) =>
-                                                Math.max(
-                                                    current - 1,
-                                                    1
-                                                )
-                                        )
-                                    }
-                                >
-                                    Previous
-                                </button>
-
-                                <span>
-                                    Page {page} of{" "}
-                                    {totalPages}
-                                </span>
-
-                                <button
-                                    type="button"
-                                    disabled={
-                                        !hasNextPage
-                                    }
-                                    onClick={() =>
-                                        setPage(
-                                            (current) =>
-                                                Math.min(
-                                                    current + 1,
-                                                    totalPages
-                                                )
-                                        )
-                                    }
-                                >
-                                    Next
-                                </button>
-
-                            </div>
-                        )}
-
+                            <button
+                                type="button"
+                                disabled={!hasNextPage}
+                                onClick={() =>
+                                    handlePageChange(
+                                        Math.min(page + 1, totalPages)
+                                    )
+                                }
+                            >
+                                Next
+                            </button>
+                        </div>
+                    )}
                 </section>
-
             </main>
 
             <Footer />

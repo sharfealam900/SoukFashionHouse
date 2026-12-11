@@ -8,9 +8,21 @@ import Footer from "../Components/Footer";
 import SEO from "../Components/SEO";
 import { getProducts } from "../features/product/productApi";
 import { getCategories } from "../admin/services/adminApi";
+import useQueryParams from "../hooks/useQueryParams";
 
 export default function CategoryProducts() {
     const { categorySlug } = useParams();
+
+    const {
+        searchParams,
+        updateParams,
+    } = useQueryParams();
+
+    const search = searchParams.get("search") || "";
+    const sort = searchParams.get("sort") || "featured";
+
+    const parsedPage = Number.parseInt(searchParams.get("page") || "1", 10);
+    const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
 
     const [categoryInfo, setCategoryInfo] = useState(null);
     const [categoryId, setCategoryId] = useState("");
@@ -20,17 +32,28 @@ export default function CategoryProducts() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
-    const [search, setSearch] = useState("");
-    const [sort, setSort] = useState("featured");
     const [showFilters, setShowFilters] = useState(false);
 
-    const [page, setPage] = useState(1);
     const [total, setTotal] = useState(0);
     const [totalPages, setTotalPages] = useState(1);
     const [hasNextPage, setHasNextPage] = useState(false);
     const [hasPreviousPage, setHasPreviousPage] = useState(false);
 
     const limit = 20;
+
+    const updateCategoryParams = (updates, replace = false) => {
+        const normalizedUpdates = { ...updates };
+
+        if (normalizedUpdates.sort === "featured") {
+            normalizedUpdates.sort = null;
+        }
+
+        if (Number(normalizedUpdates.page) === 1) {
+            normalizedUpdates.page = null;
+        }
+
+        updateParams(normalizedUpdates, { replace });
+    };
 
     useEffect(() => {
         let active = true;
@@ -71,6 +94,7 @@ export default function CategoryProducts() {
                         err?.response?.data?.message ||
                         "Unable to load category."
                     );
+
                     setLoading(false);
                 }
             } finally {
@@ -132,19 +156,34 @@ export default function CategoryProducts() {
     }, [categoryId, page, search, sort, fetchProducts]);
 
     const handleSearchChange = (value) => {
-        setSearch(value);
-        setPage(1);
+        updateCategoryParams(
+            {
+                search: value,
+                page: 1,
+            },
+            true
+        );
     };
 
     const handleSortChange = (value) => {
-        setSort(value);
-        setPage(1);
+        updateCategoryParams({
+            sort: value,
+            page: 1,
+        });
+    };
+
+    const handlePageChange = (value) => {
+        updateCategoryParams({
+            page: value,
+        });
     };
 
     const clearFilters = () => {
-        setSearch("");
-        setSort("featured");
-        setPage(1);
+        updateCategoryParams({
+            search: "",
+            sort: "featured",
+            page: 1,
+        });
     };
 
     const getProductPrice = (product) => {
@@ -447,9 +486,7 @@ export default function CategoryProducts() {
                                     type="button"
                                     disabled={!hasPreviousPage}
                                     onClick={() =>
-                                        setPage((current) =>
-                                            Math.max(current - 1, 1)
-                                        )
+                                        handlePageChange(Math.max(page - 1, 1))
                                     }
                                 >
                                     Previous
@@ -463,11 +500,8 @@ export default function CategoryProducts() {
                                     type="button"
                                     disabled={!hasNextPage}
                                     onClick={() =>
-                                        setPage((current) =>
-                                            Math.min(
-                                                current + 1,
-                                                totalPages
-                                            )
+                                        handlePageChange(
+                                            Math.min(page + 1, totalPages)
                                         )
                                     }
                                 >

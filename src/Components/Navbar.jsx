@@ -179,6 +179,7 @@ export default function Navbar() {
      SEARCH
   ========================= */
 
+
   const searchProduct = (e) => {
     e.preventDefault();
 
@@ -187,12 +188,17 @@ export default function Navbar() {
     if (!keyword) return;
 
     navigate(
-      `/shop?search=${encodeURIComponent(keyword)}`
+      `/shop?${new URLSearchParams({
+        search: keyword,
+      }).toString()}`
     );
 
     setSearch("");
     setMobileMenu(false);
+    setDropdown(false);
+    setProfileDropdown(false);
   };
+
 
   /* =========================
      CLOSE MOBILE MENU
@@ -237,61 +243,61 @@ export default function Navbar() {
 
 
 
-const logoutHandler = async () => {
-  if (isLoggingOut) return;
+  const logoutHandler = async () => {
+    if (isLoggingOut) return;
 
-  setIsLoggingOut(true);
+    setIsLoggingOut(true);
 
-  try {
-    await api.post("/users/logout");
+    try {
+      await api.post("/users/logout");
 
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    localStorage.removeItem("userId");
-    localStorage.removeItem("userid");
-    localStorage.removeItem("accessToken");
-    localStorage.removeItem("refreshToken");
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      localStorage.removeItem("userId");
+      localStorage.removeItem("userid");
+      localStorage.removeItem("accessToken");
+      localStorage.removeItem("refreshToken");
 
-    dispatch(logout());
-    dispatch(clearWishlist());
-    dispatch(clearCart());
+      dispatch(logout());
+      dispatch(clearWishlist());
+      dispatch(clearCart());
 
-    setProfileDropdown(false);
-    setMobileMenu(false);
-    setDropdown(false);
+      setProfileDropdown(false);
+      setMobileMenu(false);
+      setDropdown(false);
 
-    await new Promise((resolve) => {
-      setTimeout(resolve, 900);
-    });
+      await new Promise((resolve) => {
+        setTimeout(resolve, 900);
+      });
 
-    navigate("/", {
-      replace: true,
-    });
-  } catch (error) {
-    console.error("Logout error:", error);
+      navigate("/", {
+        replace: true,
+      });
+    } catch (error) {
+      console.error("Logout error:", error);
 
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    localStorage.removeItem("userId");
-    localStorage.removeItem("userid");
-    localStorage.removeItem("accessToken");
-    localStorage.removeItem("refreshToken");
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      localStorage.removeItem("userId");
+      localStorage.removeItem("userid");
+      localStorage.removeItem("accessToken");
+      localStorage.removeItem("refreshToken");
 
-    dispatch(logout());
-    dispatch(clearWishlist());
-    dispatch(clearCart());
+      dispatch(logout());
+      dispatch(clearWishlist());
+      dispatch(clearCart());
 
-    setProfileDropdown(false);
-    setMobileMenu(false);
-    setDropdown(false);
+      setProfileDropdown(false);
+      setMobileMenu(false);
+      setDropdown(false);
 
-    navigate("/", {
-      replace: true,
-    });
-  } finally {
-    setIsLoggingOut(false);
-  }
-};
+      navigate("/", {
+        replace: true,
+      });
+    } finally {
+      setIsLoggingOut(false);
+    }
+  };
   /* =========================
      NAVIGATION HELPER
   ========================= */
@@ -408,7 +414,7 @@ const logoutHandler = async () => {
                   {categories.map((cat) => (
                     <Link
                       key={cat._id}
-                     to={`/category/${cat.slug}`}
+                      to={`/category/${cat.slug}`}
                       onClick={() =>
                         setDropdown(false)
                       }

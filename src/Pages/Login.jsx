@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import { toast } from "react-hot-toast";
 
@@ -19,6 +19,10 @@ import SEO from "../Components/SEO";
 export default function Login() {
     const dispatch = useDispatch();
     const navigate = useNavigate();
+
+    const location = useLocation();
+
+    const redirectPath = location.state?.from?.pathname || "/";
 
     const [showPassword, setShowPassword] =
         useState(false);
@@ -75,9 +79,10 @@ export default function Login() {
                 data.message || "Login successful."
             );
 
-            navigate("/", {
+            navigate(redirectPath, {
                 replace: true,
             });
+
         } catch (error) {
             const message =
                 error.response?.data?.message ||
