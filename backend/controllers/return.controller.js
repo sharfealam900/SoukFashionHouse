@@ -1,10 +1,10 @@
-
 import mongoose from "mongoose";
 import Order from "../models/order.model.js";
 import ReturnRequest from "../models/returnRequest.model.js";
 import uploadToCloudinary from "../utils/uploadToCloudinary.js";
 import cloudinary from "../config/cloudinary.js";
 import sendReturnNotification from "../utils/sendReturnNotification.js";
+import sendCustomerReturnEmail from "../utils/sendCustomerReturnEmail.js";
 
 const RETURN_WINDOW_DAYS = 7;
 const MAX_RETURN_IMAGES = 3;
@@ -212,6 +212,21 @@ export const createReturnRequest = async (req, res) => {
             );
         }
 
+        try {
+            await sendCustomerReturnEmail(
+                returnRequest,
+                order,
+                "requested"
+            );
+
+            console.log("CUSTOMER RETURN REQUEST EMAIL SENT");
+        } catch (emailError) {
+            console.error(
+                "CUSTOMER RETURN REQUEST EMAIL FAILED:",
+                emailError.message
+            );
+        }
+
         return res.status(201).json({
             success: true,
             message: "Return request submitted successfully",
@@ -365,6 +380,33 @@ export const updateReturnRequestStatus = async (req, res) => {
         }
 
         await returnRequest.save();
+
+                try {
+            const updatedRequest = await ReturnRequest.findById(
+                returnRequest._id
+            );
+
+            const order = await Order.findById(
+                returnRequest.order
+            ).populate("user", "name email");
+
+            if (order) {
+                await sendCustomerReturnEmail(
+                    updatedRequest,
+                    order,
+                    status
+                );
+
+                console.log(
+                    `CUSTOMER RETURN ${status.toUpperCase()} EMAIL SENT`
+                );
+            }
+        } catch (emailError) {
+            console.error(
+                "CUSTOMER RETURN STATUS EMAIL FAILED:",
+                emailError.message
+            );
+        }
 
         return res.status(200).json({
             success: true,

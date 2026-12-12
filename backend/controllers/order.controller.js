@@ -5,7 +5,7 @@ import Product from "../models/product.model.js";
 import Coupon from "../models/coupon.model.js";
 import ExcelJS from "exceljs";
 import sendOrderNotification from "../utils/sendOrderNotification.js";
-
+import sendCustomerOrderEmail from "../utils/sendCustomerOrderEmail.js";
 
 
 export const placeOrder = async (req, res) => {
@@ -438,6 +438,30 @@ export const placeOrder = async (req, res) => {
       );
     }
 
+
+
+        try {
+      const customerOrder = await Order.findById(createdOrder._id)
+        .populate("items.product", "name");
+
+      if (customerOrder) {
+        await sendCustomerOrderEmail(customerOrder, "confirmed");
+        console.log("CUSTOMER ORDER CONFIRMATION EMAIL SENT");
+      }
+    } catch (emailError) {
+      console.error(
+        "CUSTOMER ORDER EMAIL FAILED:",
+        emailError.message
+      );
+    }
+
+
+
+
+
+
+
+
     return res.status(201).json({
       success: true,
       message: "Order placed successfully",
@@ -592,6 +616,20 @@ export const cancelOrder = async (req, res) => {
     }
 
     order.orderStatus = "Cancelled";
+
+        try {
+      const cancelledOrder = await Order.findById(order._id)
+        .populate("items.product", "name");
+
+      await sendCustomerOrderEmail(cancelledOrder, "cancelled");
+
+      console.log("CUSTOMER CANCELLATION EMAIL SENT");
+    } catch (emailError) {
+      console.error(
+        "CUSTOMER CANCELLATION EMAIL FAILED:",
+        emailError.message
+      );
+    }
 
     await order.save();
 
@@ -817,7 +855,6 @@ export const updateOrderStatus = async (req, res) => {
     */
 
     order.orderStatus = orderStatus;
-
     /*
     |--------------------------------------------------------------------------
     | Tracking history
@@ -828,6 +865,31 @@ export const updateOrderStatus = async (req, res) => {
       status: orderStatus,
       updatedAt: new Date(),
     });
+
+
+
+        if (orderStatus === "Cancelled") {
+      try {
+        const cancelledOrder = await Order.findById(order._id)
+          .populate("items.product", "name");
+
+        await sendCustomerOrderEmail(
+          cancelledOrder,
+          "cancelled"
+        );
+
+        console.log("ADMIN CANCELLATION EMAIL SENT");
+      } catch (emailError) {
+        console.error(
+          "ADMIN CANCELLATION EMAIL FAILED:",
+          emailError.message
+        );
+      }
+    }
+
+
+
+    
 
     await order.save();
 
