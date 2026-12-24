@@ -181,11 +181,11 @@ export default function AddProduct() {
       setSizes(
         Array.isArray(productSizes)
           ? productSizes
-              .map((item) => ({
-                size: Number(item.size),
-                stock: Number(item.stock || 0),
-              }))
-              .filter((item) => Number.isFinite(item.size))
+            .map((item) => ({
+              size: Number(item.size),
+              stock: Number(item.stock || 0),
+            }))
+            .filter((item) => Number.isFinite(item.size))
           : []
       );
 
@@ -205,16 +205,16 @@ export default function AddProduct() {
 
       const variants =
         Array.isArray(product.colorVariants) &&
-        product.colorVariants.length
+          product.colorVariants.length
           ? product.colorVariants.map((variant) => ({
-              name: variant.name || "",
-              hex: variant.hex || "#000000",
-              existingImages: variant.images || [],
-              files: [],
-              previews: [],
-            }))
+            name: variant.name || "",
+            hex: variant.hex || "#000000",
+            existingImages: variant.images || [],
+            files: [],
+            previews: [],
+          }))
           : Array.isArray(product.colors) && product.colors.length
-          ? product.colors.map((name, index) => ({
+            ? product.colors.map((name, index) => ({
               name,
               hex: "#000000",
               existingImages:
@@ -222,7 +222,7 @@ export default function AddProduct() {
               files: [],
               previews: [],
             }))
-          : [];
+            : [];
 
       setColorVariants(variants);
     } catch (error) {
@@ -247,9 +247,9 @@ export default function AddProduct() {
       prev.map((item, i) =>
         i === index
           ? {
-              ...item,
-              [field]: value,
-            }
+            ...item,
+            [field]: value,
+          }
           : item
       )
     );
@@ -268,10 +268,10 @@ export default function AddProduct() {
       prev.map((item, i) =>
         i === index
           ? {
-              ...item,
-              files: [...item.files, ...files],
-              previews: [...item.previews, ...previews],
-            }
+            ...item,
+            files: [...item.files, ...files],
+            previews: [...item.previews, ...previews],
+          }
           : item
       )
     );
@@ -320,13 +320,13 @@ export default function AddProduct() {
         prev.map((item, i) =>
           i === colorIndex
             ? {
-                ...item,
-                existingImages:
-                  item.existingImages.filter(
-                    (img) =>
-                      img.public_id !== image.public_id
-                  ),
-              }
+              ...item,
+              existingImages:
+                item.existingImages.filter(
+                  (img) =>
+                    img.public_id !== image.public_id
+                ),
+            }
             : item
         )
       );
@@ -341,7 +341,7 @@ export default function AddProduct() {
     } catch (error) {
       toast.error(
         error.response?.data?.message ||
-          "Failed to delete image"
+        "Failed to delete image"
       );
     }
   };
@@ -368,7 +368,7 @@ export default function AddProduct() {
     } catch (error) {
       toast.error(
         error.response?.data?.message ||
-          "Failed to delete image"
+        "Failed to delete image"
       );
     }
   };
@@ -382,12 +382,12 @@ export default function AddProduct() {
       prev.map((item, i) =>
         i === index
           ? {
-              ...item,
-              [field]:
-                field === "size"
-                  ? value
-                  : Number(value),
-            }
+            ...item,
+            [field]:
+              field === "size"
+                ? value
+                : Number(value),
+          }
           : item
       )
     );
@@ -599,27 +599,27 @@ export default function AddProduct() {
 
       const response = isEdit
         ? await updateProduct(
-            id,
-            formData
-          )
+          id,
+          formData
+        )
         : await createProduct(
-            formData
-          );
+          formData
+        );
 
       toast.success(
         response.data.message ||
-          (isEdit
-            ? "Product updated successfully"
-            : "Product created successfully")
+        (isEdit
+          ? "Product updated successfully"
+          : "Product created successfully")
       );
 
       navigate("/admin/products");
     } catch (error) {
       toast.error(
         error.response?.data?.message ||
-          (isEdit
-            ? "Failed to update product"
-            : "Failed to create product")
+        (isEdit
+          ? "Failed to update product"
+          : "Failed to create product")
       );
     } finally {
       setLoading(false);
@@ -787,29 +787,31 @@ export default function AddProduct() {
               />
             </div>
 
+
             <div className="col-md-4">
               <label className="form-label">
                 Discount (%)
               </label>
 
-              <select
-                className="form-select"
-                {...register("discount")}
-              >
-                {[0, 5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80].map(
-                  (value) => (
-                    <option
-                      key={value}
-                      value={value}
-                    >
-                      {value === 0
-                        ? "No Discount"
-                        : `${value}%`}
-                    </option>
-                  )
-                )}
-              </select>
+              <input
+                type="number"
+                min="0"
+                max="100"
+                step="1"
+                placeholder="Enter discount (e.g. 12)"
+                className="form-control"
+                {...register("discount", {
+                  min: 0,
+                  max: 100,
+                  valueAsNumber: true,
+                })}
+              />
+
+              <small className="text-muted">
+                Enter any discount from 0% to 100%.
+              </small>
             </div>
+
 
             <div className="col-md-4">
               <label className="form-label">
@@ -1402,8 +1404,8 @@ export default function AddProduct() {
             {loading
               ? "Saving..."
               : isEdit
-              ? "Update Product"
-              : "Save Product"}
+                ? "Update Product"
+                : "Save Product"}
           </button>
         </div>
       </form>
