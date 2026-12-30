@@ -2,6 +2,7 @@
 export function animateProductToCart({
     imageUrl,
     sourceElement,
+    mobileDuration = 2400,
 }) {
     if (typeof window === "undefined" || !document.body) {
         return;
@@ -31,6 +32,10 @@ export function animateProductToCart({
         "(prefers-reduced-motion: reduce)"
     ).matches;
 
+    const isMobile = window.matchMedia(
+        "(max-width: 767px)"
+    ).matches;
+
     // Cart feedback.
     const animateCart = () => {
         const icon = target.querySelector("svg");
@@ -38,24 +43,18 @@ export function animateProductToCart({
             ".icon-count, .mobile-count"
         );
 
+        const feedbackDuration = isMobile ? 900 : 750;
+
         if (icon?.animate) {
             icon.animate(
                 [
-                    {
-                        transform: "translateY(0) scale(1) rotate(0)",
-                    },
-                    {
-                        transform: "translateY(-5px) scale(1.12) rotate(-7deg)",
-                    },
-                    {
-                        transform: "translateY(2px) scale(.97) rotate(4deg)",
-                    },
-                    {
-                        transform: "translateY(0) scale(1) rotate(0)",
-                    },
+                    { transform: "translateY(0) scale(1) rotate(0)" },
+                    { transform: "translateY(-5px) scale(1.12) rotate(-7deg)" },
+                    { transform: "translateY(2px) scale(.97) rotate(4deg)" },
+                    { transform: "translateY(0) scale(1) rotate(0)" },
                 ],
                 {
-                    duration: 750,
+                    duration: feedbackDuration,
                     easing: "cubic-bezier(.22,.7,.25,1)",
                 }
             );
@@ -70,7 +69,7 @@ export function animateProductToCart({
                     { transform: "scale(1)" },
                 ],
                 {
-                    duration: 650,
+                    duration: isMobile ? 800 : 650,
                     easing: "cubic-bezier(.22,.7,.25,1)",
                 }
             );
@@ -79,18 +78,12 @@ export function animateProductToCart({
         if (target.animate) {
             target.animate(
                 [
-                    {
-                        boxShadow: "0 0 0 0 rgba(173,139,89,0)",
-                    },
-                    {
-                        boxShadow: "0 0 0 8px rgba(173,139,89,.18)",
-                    },
-                    {
-                        boxShadow: "0 0 0 14px rgba(173,139,89,0)",
-                    },
+                    { boxShadow: "0 0 0 0 rgba(173,139,89,0)" },
+                    { boxShadow: "0 0 0 8px rgba(173,139,89,.18)" },
+                    { boxShadow: "0 0 0 14px rgba(173,139,89,0)" },
                 ],
                 {
-                    duration: 800,
+                    duration: isMobile ? 950 : 800,
                     easing: "ease-out",
                 }
             );
@@ -116,8 +109,7 @@ export function animateProductToCart({
     }
 
     // Keep image proportions.
-    const imageRatio =
-        sourceRect.width / sourceRect.height;
+    const imageRatio = sourceRect.width / sourceRect.height;
 
     let width = Math.min(
         140,
@@ -211,12 +203,16 @@ export function animateProductToCart({
         return;
     }
 
-    // Smooth travel duration: 1.55 seconds.
-    const duration = 1550;
+    // Mobile duration is configurable per ProductCard.
+    // Desktop remains 1.55 seconds.
+    const duration = isMobile
+        ? mobileDuration
+        : 1550;
+
     const easing = "cubic-bezier(.22,.68,.22,1)";
 
     // Gentle 3D product rotation.
-    const rotation = inner.animate(
+    inner.animate(
         [
             {
                 transform:
@@ -249,7 +245,7 @@ export function animateProductToCart({
         }
     );
 
-    // Curved movement toward the navbar cart.
+    // Smooth curved movement toward navbar cart.
     const travel = flight.animate(
         [
             {
@@ -257,49 +253,45 @@ export function animateProductToCart({
                 transform:
                     "translate3d(0,0,0) scale(1) rotate(0deg)",
                 opacity: 1,
-                boxShadow: "0 15px 40px rgba(0,0,0,.22)",
             },
             {
                 offset: 0.2,
                 transform: `
                     translate3d(
                         ${dx * 0.12}px,
-                        ${dy * 0.12 - 65}px,
+                        ${dy * 0.12 - (isMobile ? 45 : 65)}px,
                         20px
                     )
                     scale(.98)
                     rotate(-3deg)
                 `,
                 opacity: 1,
-                boxShadow: "0 22px 45px rgba(0,0,0,.19)",
             },
             {
                 offset: 0.52,
                 transform: `
                     translate3d(
                         ${dx * 0.48}px,
-                        ${dy * 0.48 - 105}px,
+                        ${dy * 0.48 - (isMobile ? 75 : 105)}px,
                         60px
                     )
                     scale(.70)
                     rotate(4deg)
                 `,
                 opacity: 1,
-                boxShadow: "0 17px 32px rgba(0,0,0,.15)",
             },
             {
                 offset: 0.8,
                 transform: `
                     translate3d(
                         ${dx * 0.84}px,
-                        ${dy * 0.84 - 35}px,
+                        ${dy * 0.84 - (isMobile ? 25 : 35)}px,
                         90px
                     )
                     scale(.32)
                     rotate(-2deg)
                 `,
-                opacity: .85,
-                boxShadow: "0 8px 18px rgba(0,0,0,.1)",
+                opacity: 0.85,
             },
             {
                 offset: 1,
@@ -309,7 +301,6 @@ export function animateProductToCart({
                     rotate(0deg)
                 `,
                 opacity: 0,
-                boxShadow: "0 0 0 rgba(0,0,0,0)",
             },
         ],
         {
@@ -326,9 +317,5 @@ export function animateProductToCart({
 
     travel.oncancel = () => {
         flight.remove();
-    };
-
-    rotation.oncancel = () => {
-        // The outer flight animation handles cleanup.
     };
 }

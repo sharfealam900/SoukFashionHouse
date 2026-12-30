@@ -8,6 +8,7 @@ import CartLoader from "./Components/CartLoader";
 import WishlistLoader from "./Components/WishlistLoader";
 import ProtectedRoute from "./Components/ProtectedRoute";
 import AdminRoute from "./Components/AdminRoute";
+import ScrollToTop from "./Components/ScrollToTop";
 
 const Home = lazy(() => import("./Pages/Home"));
 const Shop = lazy(() => import("./Pages/Shop"));
@@ -99,6 +100,7 @@ function App() {
 
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <AuthLoader />
       <CartLoader />
       <WishlistLoader />

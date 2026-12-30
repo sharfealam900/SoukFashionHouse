@@ -40,7 +40,10 @@ import {
 import { setWishlist } from "../../features/wishlist/wishlistSlice";
 
 
-export default function ProductCard({ product }) {
+export default function ProductCard({
+    product,
+    mobileAnimationDuration = 1550,
+}) {
 
     const dispatch = useDispatch();
 
@@ -326,10 +329,10 @@ export default function ProductCard({ product }) {
 
     const getAnimationImage = (colorName = "") => {
 
-        // Use the selected colour's own gallery
-        // when the product has colour variants.
-
-        if (colorName && Array.isArray(product?.colorVariants)) {
+        if (
+            colorName &&
+            Array.isArray(product?.colorVariants)
+        ) {
 
             const selectedVariant =
                 product.colorVariants.find(
@@ -380,12 +383,10 @@ export default function ProductCard({ product }) {
             animateProductToCart({
                 imageUrl: getAnimationImage(colorName),
                 sourceElement,
+                mobileDuration: mobileAnimationDuration,
             });
 
         } catch (error) {
-
-            // Animation must never interrupt a
-            // successful cart API operation.
 
             console.warn(
                 "Product animation error:",
@@ -420,136 +421,158 @@ export default function ProductCard({ product }) {
     // PRODUCTS WITHOUT SIZE / COLOUR OPTIONS
     // ==========================================
 
+    const handleAddToCart = async (e) => {
 
-const handleAddToCart = async (e) => {
-    e.preventDefault();
-    e.stopPropagation();
+        e.preventDefault();
+        e.stopPropagation();
 
-    if (addingToCart) return;
+        if (addingToCart) return;
 
-    if (!isAuthenticated) {
-        toast.error("Please login first");
-        return;
-    }
+        if (!isAuthenticated) {
+            toast.error("Please login first");
+            return;
+        }
 
-    if (isOutOfStock) {
-        toast.error("Product is out of stock");
-        return;
-    }
+        if (isOutOfStock) {
+            toast.error("Product is out of stock");
+            return;
+        }
 
-    if (hasSizes || hasColors) {
-        setSelectedSize(null);
-        setSelectedColor("");
-        setShowSizeModal(true);
-        return;
-    }
+        if (hasSizes || hasColors) {
+            setSelectedSize(null);
+            setSelectedColor("");
+            setShowSizeModal(true);
+            return;
+        }
 
-    try {
-        setAddingToCart(true);
+        try {
 
-        // Add product first.
-        await addToCart(product._id, 1, null, null);
+            setAddingToCart(true);
 
-        // Start animation immediately after successful addition.
-        playCartAnimation();
+            // Add product first.
+            await addToCart(
+                product._id,
+                1,
+                null,
+                null
+            );
 
-        // Refresh cart without delaying the animation.
-        const { data } = await getCart();
-        dispatch(setCart(data.cart));
+            // Start animation immediately after successful addition.
+            playCartAnimation();
 
-        toast.success("Product added to cart");
+            // Refresh cart without delaying the animation.
+            const { data } = await getCart();
 
-    } catch (error) {
-        console.error("Add to cart error:", error);
+            dispatch(setCart(data.cart));
 
-        toast.error(
-            error.response?.data?.message ||
-            "Unable to add product"
-        );
+            toast.success("Product added to cart");
 
-    } finally {
-        setAddingToCart(false);
-    }
-};
+        } catch (error) {
+
+            console.error(
+                "Add to cart error:",
+                error
+            );
+
+            toast.error(
+                error.response?.data?.message ||
+                "Unable to add product"
+            );
+
+        } finally {
+
+            setAddingToCart(false);
+
+        }
+    };
 
 
     // ==========================================
     // ADD TO CART AFTER SIZE / COLOUR SELECTION
     // ==========================================
 
- 
-const handleSizeAddToCart = async () => {
-    if (addingToCart) return;
+    const handleSizeAddToCart = async () => {
 
-    const validSize =
-        selectedSize !== null &&
-        selectedSize !== undefined &&
-        selectedSize !== "";
+        if (addingToCart) return;
 
-    if (hasSizes && !validSize) {
-        toast.error("Please select a size");
-        return;
-    }
+        const validSize =
+            selectedSize !== null &&
+            selectedSize !== undefined &&
+            selectedSize !== "";
 
-    if (hasColors && !selectedColor) {
-        toast.error("Please select a color");
-        return;
-    }
-
-    if (hasSizes) {
-        const selectedSizeData = productSizes.find(
-            (item) =>
-                String(item.size) === String(selectedSize)
-        );
-
-        if (!selectedSizeData) {
-            toast.error("Selected size is unavailable");
+        if (hasSizes && !validSize) {
+            toast.error("Please select a size");
             return;
         }
 
-        if (Number(selectedSizeData.stock) <= 0) {
-            toast.error("Selected size is out of stock");
+        if (hasColors && !selectedColor) {
+            toast.error("Please select a color");
             return;
         }
-    }
 
-    try {
-        setAddingToCart(true);
+        if (hasSizes) {
 
-        await addToCart(
-            product._id,
-            1,
-            hasSizes ? selectedSize : null,
-            hasColors ? selectedColor : null
-        );
+            const selectedSizeData = productSizes.find(
+                (item) =>
+                    String(item.size) === String(selectedSize)
+            );
 
-        // Start the animation immediately.
-        playCartAnimation(
-            hasColors ? selectedColor : ""
-        );
+            if (!selectedSizeData) {
+                toast.error("Selected size is unavailable");
+                return;
+            }
 
-        // Refresh cart after successful addition.
-        const { data } = await getCart();
-        dispatch(setCart(data.cart));
+            if (Number(selectedSizeData.stock) <= 0) {
+                toast.error("Selected size is out of stock");
+                return;
+            }
+        }
 
-        setShowSizeModal(false);
-        setSelectedSize(null);
-        setSelectedColor("");
+        try {
 
-        toast.success("Product added to cart");
+            setAddingToCart(true);
 
-    } catch (error) {
-        console.error("Cart error:", error);
+            await addToCart(
+                product._id,
+                1,
+                hasSizes ? selectedSize : null,
+                hasColors ? selectedColor : null
+            );
 
-        toast.error(
-            error.response?.data?.message ||
-            "Unable to add product"
-        );
+            // Start animation immediately.
+            playCartAnimation(
+                hasColors ? selectedColor : ""
+            );
 
-    } finally {
-        setAddingToCart(false);
-    }
-};
+            // Refresh cart after successful addition.
+            const { data } = await getCart();
+
+            dispatch(setCart(data.cart));
+
+            setShowSizeModal(false);
+            setSelectedSize(null);
+            setSelectedColor("");
+
+            toast.success("Product added to cart");
+
+        } catch (error) {
+
+            console.error(
+                "Cart error:",
+                error
+            );
+
+            toast.error(
+                error.response?.data?.message ||
+                "Unable to add product"
+            );
+
+        } finally {
+
+            setAddingToCart(false);
+
+        }
+    };
 
 
     // ==========================================
@@ -628,9 +651,7 @@ const handleSizeAddToCart = async () => {
     return (
         <>
 
-            {/* ======================================
-                PRODUCT CARD
-            ====================================== */}
+            {/* PRODUCT CARD */}
 
             <Link
                 ref={productCardRef}
@@ -640,7 +661,7 @@ const handleSizeAddToCart = async () => {
                 onMouseLeave={handleMouseLeave}
             >
 
-                {/* Product image section */}
+                {/* PRODUCT IMAGE */}
 
                 <div className="luxury-product-image">
 
@@ -651,8 +672,7 @@ const handleSizeAddToCart = async () => {
                         ).padStart(2, "0")}
                     </span>
 
-
-                    {/* Discount */}
+                    {/* DISCOUNT */}
 
                     {discount > 0 && (
                         <span className="luxury-discount">
@@ -660,8 +680,7 @@ const handleSizeAddToCart = async () => {
                         </span>
                     )}
 
-
-                    {/* Featured */}
+                    {/* FEATURED */}
 
                     {product.featured && (
                         <span className="luxury-featured">
@@ -669,8 +688,7 @@ const handleSizeAddToCart = async () => {
                         </span>
                     )}
 
-
-                    {/* Wishlist */}
+                    {/* WISHLIST */}
 
                     <button
                         type="button"
@@ -687,8 +705,7 @@ const handleSizeAddToCart = async () => {
                         <FaHeart />
                     </button>
 
-
-                    {/* Product images */}
+                    {/* PRODUCT IMAGES */}
 
                     <div className="luxury-image-viewport">
 
@@ -698,7 +715,6 @@ const handleSizeAddToCart = async () => {
                                 className="luxury-image-track"
                                 style={{
                                     width: `${images.length * 100}%`,
-
                                     transform: `translateX(-${sliderPosition / images.length}%)`,
                                 }}
                             >
@@ -714,7 +730,6 @@ const handleSizeAddToCart = async () => {
                                         }
                                         style={{
                                             flex: `0 0 ${100 / images.length}%`,
-
                                             width: `${100 / images.length}%`,
                                         }}
                                     >
@@ -751,8 +766,7 @@ const handleSizeAddToCart = async () => {
 
                     </div>
 
-
-                    {/* Sold out overlay */}
+                    {/* SOLD OUT OVERLAY */}
 
                     {isOutOfStock && (
                         <div className="luxury-stock-overlay">
@@ -760,8 +774,7 @@ const handleSizeAddToCart = async () => {
                         </div>
                     )}
 
-
-                    {/* Image indicators */}
+                    {/* IMAGE INDICATORS */}
 
                     {images.length > 1 && (
 
@@ -792,13 +805,11 @@ const handleSizeAddToCart = async () => {
                 </div>
 
 
-                {/* ======================================
-                    PRODUCT INFORMATION
-                ====================================== */}
+                {/* PRODUCT INFORMATION */}
 
                 <div className="luxury-product-content">
 
-                    {/* Rating */}
+                    {/* RATING */}
 
                     <div className="luxury-rating">
 
@@ -823,21 +834,21 @@ const handleSizeAddToCart = async () => {
                     </div>
 
 
-                    {/* Category */}
+                    {/* CATEGORY */}
 
                     <span className="luxury-category">
                         {product.category?.name || "Collection"}
                     </span>
 
 
-                    {/* Name */}
+                    {/* NAME */}
 
                     <h3 className="luxury-product-name">
                         {product.name}
                     </h3>
 
 
-                    {/* Pricing */}
+                    {/* PRICING */}
 
                     <div className="luxury-price">
 
@@ -854,7 +865,7 @@ const handleSizeAddToCart = async () => {
                     </div>
 
 
-                    {/* Stock and Add to Cart */}
+                    {/* STOCK AND ADD TO CART */}
 
                     <div className="luxury-product-bottom">
 
@@ -871,7 +882,6 @@ const handleSizeAddToCart = async () => {
                             </span>
 
                         )}
-
 
                         <button
                             type="button"
@@ -904,43 +914,26 @@ const handleSizeAddToCart = async () => {
             </Link>
 
 
-            {/* ======================================
-                QUICK ADD MODAL
-            ====================================== */}
+            {/* QUICK ADD MODAL */}
 
             {showSizeModal && (
 
                 <ProductQuickAddModal
                     product={product}
-
                     images={images}
-
                     productSizes={productSizes}
-
                     productColors={productColors}
-
                     hasSizes={hasSizes}
-
                     hasColors={hasColors}
-
                     finalPrice={finalPrice}
-
                     originalPrice={originalPrice}
-
                     discount={discount}
-
                     selectedSize={selectedSize}
-
                     selectedColor={selectedColor}
-
                     setSelectedSize={setSelectedSize}
-
                     setSelectedColor={setSelectedColor}
-
                     addingToCart={addingToCart}
-
                     onClose={closeSizeModal}
-
                     onAddToCart={handleSizeAddToCart}
                 />
 

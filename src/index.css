@@ -36604,3 +36604,58 @@ RESPONSIVE
     }
 
 }
+
+
+
+/* Instagram Product Reel Button */
+
+.souk-instagram-reel-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin: 18px 0 22px;
+    padding: 13px 22px;
+    width: fit-content;
+    min-height: 48px;
+    color: #fff;
+    background: linear-gradient(
+        110deg,
+        #833ab4,
+        #c13584,
+        #e1306c,
+        #f77737
+    );
+    text-decoration: none;
+    border-radius: 5px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.6px;
+    transition: all 0.3s ease;
+}
+
+.souk-instagram-reel-btn:hover {
+    color: #fff;
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(193, 53, 132, 0.25);
+}
+
+.souk-instagram-reel-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 19px;
+}
+
+.souk-instagram-reel-arrow {
+    font-size: 17px;
+    margin-left: 5px;
+}
+
+@media (max-width: 576px) {
+    .souk-instagram-reel-btn {
+        width: 100%;
+        justify-content: center;
+        margin: 14px 0 20px;
+    }
+}

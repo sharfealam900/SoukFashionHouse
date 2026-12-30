@@ -586,12 +586,12 @@ const ProductDetails = () => {
 
             dispatch(setCart(data.cart));
             animateProductToCart({
-    imageUrl:
-        activeImages?.[selectedImage]?.url ||
-        productImage,
+                imageUrl:
+                    activeImages?.[selectedImage]?.url ||
+                    productImage,
 
-    sourceElement: productImageRef.current,
-});
+                sourceElement: productImageRef.current,
+            });
 
             toast.success(
                 "Product added to cart"
@@ -854,9 +854,9 @@ const ProductDetails = () => {
 
                     <div className="souk-product-gallery">
                         <div
-    className="souk-product-main-image-box"
-    ref={productImageRef}
->
+                            className="souk-product-main-image-box"
+                            ref={productImageRef}
+                        >
                             <img
                                 src={
                                     activeImages[selectedImage]?.url ||
@@ -981,6 +981,26 @@ const ProductDetails = () => {
                                 product.description
                             ).slice(0, 180)}
                         </p>
+
+                        {/* INSTAGRAM PRODUCT VIDEO */}
+                        {product?.instagramReelUrl?.trim() && (
+                            <a
+                                href={product.instagramReelUrl.trim()}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="souk-instagram-reel-btn"
+                            >
+                                <span className="souk-instagram-reel-icon">
+                                    <i className="fa-brands fa-instagram"></i>
+                                </span>
+
+                                <span>Watch Product Video</span>
+
+                                <span className="souk-instagram-reel-arrow">
+                                    ↗
+                                </span>
+                            </a>
+                        )}
 
 
                         {/* =========================

@@ -1,3 +1,4 @@
+
 import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Swiper, SwiperSlide } from "swiper/react";
@@ -27,13 +28,10 @@ export default function BestSeller() {
 
         const loadProducts = async () => {
             try {
-                const { data } =
-                    await getHomeSections();
+                const { data } = await getHomeSections();
 
                 if (mounted) {
-                    setProducts(
-                        data?.bestSellers || []
-                    );
+                    setProducts(data?.bestSellers || []);
                 }
             } catch (error) {
                 if (mounted) {
@@ -42,8 +40,7 @@ export default function BestSeller() {
 
                 console.error(
                     "Best Seller Error:",
-                    error.response?.data ||
-                    error.message
+                    error.response?.data || error.message
                 );
             }
         };
@@ -54,12 +51,13 @@ export default function BestSeller() {
             mounted = false;
         };
     }, []);
+
     return (
         <section className="best-seller-section">
 
             <div className="container best-seller-container">
 
-
+                {/* SECTION INTRO */}
 
                 <div className="best-seller-intro">
 
@@ -76,7 +74,6 @@ export default function BestSeller() {
                         <div className="best-seller-heading-line" />
 
                     </div>
-
 
                     <div className="best-seller-description">
 
@@ -101,10 +98,7 @@ export default function BestSeller() {
 
                 </div>
 
-
-                {/* ==========================================
-                    BENEFITS
-                ========================================== */}
+                {/* BENEFITS */}
 
                 <div className="best-seller-benefits">
 
@@ -121,9 +115,7 @@ export default function BestSeller() {
 
                     </div>
 
-
                     <div className="best-seller-benefit-divider" />
-
 
                     <div className="best-seller-benefit">
 
@@ -138,9 +130,7 @@ export default function BestSeller() {
 
                     </div>
 
-
                     <div className="best-seller-benefit-divider" />
-
 
                     <div className="best-seller-benefit">
 
@@ -157,17 +147,14 @@ export default function BestSeller() {
 
                 </div>
 
-
-                {/* ==========================================
-                    PRODUCTS
-                ========================================== */}
+                {/* PRODUCTS */}
 
                 {products.length > 0 && (
                     <div className="best-seller-products">
 
                         <div className="best-seller-slider">
 
-                            {/* PREVIOUS */}
+                            {/* PREVIOUS BUTTON */}
 
                             <button
                                 ref={prevRef}
@@ -178,8 +165,7 @@ export default function BestSeller() {
                                 <span>←</span>
                             </button>
 
-
-                            {/* SWIPER */}
+                            {/* PRODUCT SLIDER */}
 
                             <Swiper
                                 modules={[Navigation]}
@@ -211,65 +197,68 @@ export default function BestSeller() {
                                         swiper.navigation.destroy();
                                         swiper.navigation.init();
                                         swiper.navigation.update();
+
                                     }, 100);
                                 }}
-breakpoints={{
-    0: {
-        slidesPerView: 1.12,
-        spaceBetween: 12,
-    },
-    360: {
-        slidesPerView: 1.28,
-        spaceBetween: 13,
-    },
-    390: {
-        slidesPerView: 1.35,
-        spaceBetween: 14,
-    },
-    430: {
-        slidesPerView: 1.48,
-        spaceBetween: 14,
-    },
-    480: {
-        slidesPerView: 1.65,
-        spaceBetween: 16,
-    },
-    576: {
-        slidesPerView: 2.1,
-        spaceBetween: 17,
-    },
-    768: {
-        slidesPerView: 3,
-        spaceBetween: 20,
-    },
-    992: {
-        slidesPerView: 4,
-        spaceBetween: 22,
-    },
-    1200: {
-        slidesPerView: 4,
-        spaceBetween: 24,
-    },
-    1600: {
-        slidesPerView: 5,
-        spaceBetween: 24,
-    },
-}}
+                                breakpoints={{
+                                    0: {
+                                        slidesPerView: 1.12,
+                                        spaceBetween: 12,
+                                    },
+                                    360: {
+                                        slidesPerView: 1.28,
+                                        spaceBetween: 13,
+                                    },
+                                    390: {
+                                        slidesPerView: 1.35,
+                                        spaceBetween: 14,
+                                    },
+                                    430: {
+                                        slidesPerView: 1.48,
+                                        spaceBetween: 14,
+                                    },
+                                    480: {
+                                        slidesPerView: 1.65,
+                                        spaceBetween: 16,
+                                    },
+                                    576: {
+                                        slidesPerView: 2.1,
+                                        spaceBetween: 17,
+                                    },
+                                    768: {
+                                        slidesPerView: 3,
+                                        spaceBetween: 20,
+                                    },
+                                    992: {
+                                        slidesPerView: 4,
+                                        spaceBetween: 22,
+                                    },
+                                    1200: {
+                                        slidesPerView: 4,
+                                        spaceBetween: 24,
+                                    },
+                                    1600: {
+                                        slidesPerView: 5,
+                                        spaceBetween: 24,
+                                    },
+                                }}
                             >
 
                                 {products.map((product) => (
                                     <SwiperSlide key={product._id}>
+
                                         <ProductCard
                                             product={product}
                                             showWishlistButton={true}
+                                            mobileAnimationDuration={4400}
                                         />
+
                                     </SwiperSlide>
                                 ))}
 
                             </Swiper>
 
-
-                            {/* NEXT */}
+                            {/* NEXT BUTTON */}
 
                             <button
                                 ref={nextRef}
@@ -282,10 +271,7 @@ breakpoints={{
 
                         </div>
 
-
-                        {/* ==================================
-                            FOOTER
-                        ================================== */}
+                        {/* SECTION FOOTER */}
 
                         <div className="best-seller-footer">
 
@@ -303,6 +289,7 @@ breakpoints={{
                 )}
 
             </div>
+
         </section>
     );
 }

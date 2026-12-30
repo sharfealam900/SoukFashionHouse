@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import {
@@ -113,20 +114,28 @@ export default function AddProduct() {
   const [colorVariants, setColorVariants] = useState([]);
   const [loading, setLoading] = useState(false);
   const [sizes, setSizes] = useState([{ size: "", stock: 0 }]);
+
   const [careInstructions, setCareInstructions] = useState(
     emptyCareInstructions
   );
+
   const [deliveryServices, setDeliveryServices] = useState(
     emptyDeliveryServices
   );
+
   const [detailValues, setDetailValues] = useState({});
 
   const navigate = useNavigate();
   const { id } = useParams();
   const isEdit = Boolean(id);
 
-  const { register, handleSubmit, setValue } = useForm();
+  const {
+    register,
+    handleSubmit,
+    setValue,
+  } = useForm();
 
+  // Load categories
   useEffect(() => {
     const loadCategories = async () => {
       try {
@@ -140,6 +149,7 @@ export default function AddProduct() {
     loadCategories();
   }, []);
 
+  // Load product when editing
   useEffect(() => {
     if (isEdit) {
       loadProduct();
@@ -161,6 +171,12 @@ export default function AddProduct() {
       setValue("gender", product.gender || "Unisex");
       setValue("category", product.category?._id || "");
 
+      // Load Instagram Reel URL
+      setValue(
+        "instagramReelUrl",
+        product.instagramReelUrl || ""
+      );
+
       setExistingImages(product.images || []);
       setDetailValues(details);
 
@@ -181,11 +197,11 @@ export default function AddProduct() {
       setSizes(
         Array.isArray(productSizes)
           ? productSizes
-            .map((item) => ({
-              size: Number(item.size),
-              stock: Number(item.stock || 0),
-            }))
-            .filter((item) => Number.isFinite(item.size))
+              .map((item) => ({
+                size: Number(item.size),
+                stock: Number(item.stock || 0),
+              }))
+              .filter((item) => Number.isFinite(item.size))
           : []
       );
 
@@ -205,23 +221,23 @@ export default function AddProduct() {
 
       const variants =
         Array.isArray(product.colorVariants) &&
-          product.colorVariants.length
+        product.colorVariants.length
           ? product.colorVariants.map((variant) => ({
-            name: variant.name || "",
-            hex: variant.hex || "#000000",
-            existingImages: variant.images || [],
-            files: [],
-            previews: [],
-          }))
-          : Array.isArray(product.colors) && product.colors.length
-            ? product.colors.map((name, index) => ({
-              name,
-              hex: "#000000",
-              existingImages:
-                index === 0 ? product.images || [] : [],
+              name: variant.name || "",
+              hex: variant.hex || "#000000",
+              existingImages: variant.images || [],
               files: [],
               previews: [],
             }))
+          : Array.isArray(product.colors) && product.colors.length
+            ? product.colors.map((name, index) => ({
+                name,
+                hex: "#000000",
+                existingImages:
+                  index === 0 ? product.images || [] : [],
+                files: [],
+                previews: [],
+              }))
             : [];
 
       setColorVariants(variants);
@@ -232,6 +248,7 @@ export default function AddProduct() {
     }
   };
 
+  // Colour variants
   const addColorVariant = () => {
     setColorVariants((prev) => [...prev, createColor()]);
   };
@@ -247,14 +264,15 @@ export default function AddProduct() {
       prev.map((item, i) =>
         i === index
           ? {
-            ...item,
-            [field]: value,
-          }
+              ...item,
+              [field]: value,
+            }
           : item
       )
     );
   };
 
+  // Handle colour images
   const handleColorFiles = (index, event) => {
     const files = Array.from(event.target.files || []);
 
@@ -268,10 +286,10 @@ export default function AddProduct() {
       prev.map((item, i) =>
         i === index
           ? {
-            ...item,
-            files: [...item.files, ...files],
-            previews: [...item.previews, ...previews],
-          }
+              ...item,
+              files: [...item.files, ...files],
+              previews: [...item.previews, ...previews],
+            }
           : item
       )
     );
@@ -301,6 +319,7 @@ export default function AddProduct() {
     );
   };
 
+  // Delete existing colour image
   const removeExistingColorImage = async (
     colorIndex,
     image
@@ -320,13 +339,11 @@ export default function AddProduct() {
         prev.map((item, i) =>
           i === colorIndex
             ? {
-              ...item,
-              existingImages:
-                item.existingImages.filter(
-                  (img) =>
-                    img.public_id !== image.public_id
+                ...item,
+                existingImages: item.existingImages.filter(
+                  (img) => img.public_id !== image.public_id
                 ),
-            }
+              }
             : item
         )
       );
@@ -341,11 +358,12 @@ export default function AddProduct() {
     } catch (error) {
       toast.error(
         error.response?.data?.message ||
-        "Failed to delete image"
+          "Failed to delete image"
       );
     }
   };
 
+  // Delete legacy product image
   const removeLegacyImage = async (image) => {
     if (!isEdit || !image.public_id) return;
 
@@ -368,26 +386,23 @@ export default function AddProduct() {
     } catch (error) {
       toast.error(
         error.response?.data?.message ||
-        "Failed to delete image"
+          "Failed to delete image"
       );
     }
   };
 
-  const handleSizeChange = (
-    index,
-    field,
-    value
-  ) => {
+  // Size and stock
+  const handleSizeChange = (index, field, value) => {
     setSizes((prev) =>
       prev.map((item, i) =>
         i === index
           ? {
-            ...item,
-            [field]:
-              field === "size"
-                ? value
-                : Number(value),
-          }
+              ...item,
+              [field]:
+                field === "size"
+                  ? value
+                  : Number(value),
+            }
           : item
       )
     );
@@ -409,6 +424,7 @@ export default function AddProduct() {
     );
   };
 
+  // Product details
   const updateDetail = (key, value) => {
     setDetailValues((prev) => ({
       ...prev,
@@ -416,11 +432,8 @@ export default function AddProduct() {
     }));
   };
 
-  const updateListItem = (
-    setter,
-    index,
-    value
-  ) => {
+  // Care instructions and delivery services
+  const updateListItem = (setter, index, value) => {
     setter((prev) =>
       prev.map((item, i) =>
         i === index ? value : item
@@ -432,74 +445,44 @@ export default function AddProduct() {
     setter((prev) => [...prev, ""]);
   };
 
-  const removeListItem = (
-    setter,
-    index
-  ) => {
+  const removeListItem = (setter, index) => {
     setter((prev) => {
-      const next = prev.filter(
-        (_, i) => i !== index
-      );
-
+      const next = prev.filter((_, i) => i !== index);
       return next.length ? next : [""];
     });
   };
 
+  // Submit product
   const onSubmit = async (data) => {
     try {
       setLoading(true);
 
       const formData = new FormData();
 
-      formData.append(
-        "name",
-        data.name
-      );
+      formData.append("name", data.name);
+      formData.append("description", data.description);
+      formData.append("price", data.price);
+      formData.append("discount", data.discount || 0);
+      formData.append("stock", data.stock);
+      formData.append("brand", data.brand || "");
+      formData.append("gender", data.gender || "Unisex");
+      formData.append("category", data.category);
 
-      formData.append(
-        "description",
-        data.description
-      );
+      // Save Instagram Reel URL
+const instagramUrl = (data.instagramReelUrl || "").trim();
 
-      formData.append(
-        "price",
-        data.price
-      );
+if (instagramUrl) {
+  formData.append("instagramReelUrl", instagramUrl);
+}
 
-      formData.append(
-        "discount",
-        data.discount
-      );
-
-      formData.append(
-        "stock",
-        data.stock
-      );
-
-      formData.append(
-        "brand",
-        data.brand || ""
-      );
-
-      formData.append(
-        "gender",
-        data.gender || "Unisex"
-      );
-
-      formData.append(
-        "category",
-        data.category
-      );
-
+      // Save sizes
       formData.append(
         "sizes",
         JSON.stringify(
           sizes
             .map((item) => ({
               size: Number(item.size),
-              stock: Number(
-                item.stock || 0
-              ),
+              stock: Number(item.stock || 0),
             }))
             .filter(
               (item) =>
@@ -509,6 +492,7 @@ export default function AddProduct() {
         )
       );
 
+      // Prepare colour variants and images
       const metadata = [];
       let fileIndex = 0;
 
@@ -529,11 +513,7 @@ export default function AddProduct() {
             index: fileIndex,
           });
 
-          formData.append(
-            "images",
-            file
-          );
-
+          formData.append("images", file);
           fileIndex += 1;
         }
 
@@ -544,26 +524,20 @@ export default function AddProduct() {
         });
       }
 
-      const validMetadata =
-        metadata.filter(
-          (variant) => variant.name
-        );
+      const validMetadata = metadata.filter(
+        (variant) => variant.name
+      );
 
       if (validMetadata.length > 0) {
         formData.append(
           "colorVariants",
-          JSON.stringify(
-            validMetadata
-          )
+          JSON.stringify(validMetadata)
         );
 
         formData.append(
           "colors",
           JSON.stringify(
-            validMetadata.map(
-              (variant) =>
-                variant.name
-            )
+            validMetadata.map((variant) => variant.name)
           )
         );
       } else if (isEdit) {
@@ -578,92 +552,77 @@ export default function AddProduct() {
         );
       }
 
+      // Product details
       const productDetails = {
         ...detailValues,
-        careInstructions:
-          careInstructions
-            .map((item) => item.trim())
-            .filter(Boolean),
-        deliveryServices:
-          deliveryServices
-            .map((item) => item.trim())
-            .filter(Boolean),
+        careInstructions: careInstructions
+          .map((item) => item.trim())
+          .filter(Boolean),
+        deliveryServices: deliveryServices
+          .map((item) => item.trim())
+          .filter(Boolean),
       };
 
       formData.append(
         "productDetails",
-        JSON.stringify(
-          productDetails
-        )
+        JSON.stringify(productDetails)
       );
 
+      // Create or update product
       const response = isEdit
-        ? await updateProduct(
-          id,
-          formData
-        )
-        : await createProduct(
-          formData
-        );
+        ? await updateProduct(id, formData)
+        : await createProduct(formData);
 
       toast.success(
         response.data.message ||
-        (isEdit
-          ? "Product updated successfully"
-          : "Product created successfully")
+          (isEdit
+            ? "Product updated successfully"
+            : "Product created successfully")
       );
 
       navigate("/admin/products");
     } catch (error) {
       toast.error(
         error.response?.data?.message ||
-        (isEdit
-          ? "Failed to update product"
-          : "Failed to create product")
+          (isEdit
+            ? "Failed to update product"
+            : "Failed to create product")
       );
     } finally {
       setLoading(false);
     }
   };
 
-  const detailFields =
-    createDetailRows(detailValues);
+  const detailFields = createDetailRows(detailValues);
 
   return (
     <div className="container-fluid souk-admin-product">
       <div className="souk-admin-product-heading">
         <div>
           <h2>
-            {isEdit
-              ? "Edit Product"
-              : "Add New Product"}
+            {isEdit ? "Edit Product" : "Add New Product"}
           </h2>
 
           <p>
-            Create the product content exactly
-            as it should appear on the
-            customer-facing product details
+            Create the product content exactly as it should
+            appear on the customer-facing product details
             section.
           </p>
         </div>
       </div>
 
-      <form
-        onSubmit={handleSubmit(onSubmit)}
-      >
+      <form onSubmit={handleSubmit(onSubmit)}>
+        {/* SECTION 01: BASIC INFORMATION */}
         <section className="souk-admin-form-section">
           <div className="souk-admin-section-heading">
             <div>
               <span>01</span>
 
               <div>
-                <h4>
-                  Basic Information
-                </h4>
+                <h4>Basic Information</h4>
 
                 <p>
-                  Name, category, brand and
-                  audience.
+                  Name, category, brand and audience.
                 </p>
               </div>
             </div>
@@ -733,39 +692,48 @@ export default function AddProduct() {
                 className="form-select"
                 {...register("gender")}
               >
-                <option value="Men">
-                  Men
-                </option>
-
-                <option value="Women">
-                  Women
-                </option>
-
-                <option value="Kids">
-                  Kids
-                </option>
-
-                <option value="Unisex">
-                  Unisex
-                </option>
+                <option value="Men">Men</option>
+                <option value="Women">Women</option>
+                <option value="Kids">Kids</option>
+                <option value="Unisex">Unisex</option>
               </select>
+            </div>
+
+            {/* INSTAGRAM REEL URL */}
+            <div className="col-md-12">
+              <label className="form-label">
+                Instagram Reel URL (Optional)
+              </label>
+
+              <input
+                type="url"
+                className="form-control"
+                {...register("instagramReelUrl")}
+                placeholder="https://www.instagram.com/reel/XXXXXXXX/"
+              />
+
+              <small className="text-muted">
+                Paste the Instagram Reel URL for this
+                product. Customers will see a Watch
+                Product Video button on the product
+                details page.
+              </small>
             </div>
           </div>
         </section>
 
+        {/* SECTION 02: PRICING AND INVENTORY */}
         <section className="souk-admin-form-section">
           <div className="souk-admin-section-heading">
             <div>
               <span>02</span>
 
               <div>
-                <h4>
-                  Pricing & Inventory
-                </h4>
+                <h4>Pricing & Inventory</h4>
 
                 <p>
-                  Price, discount and stock
-                  available for purchase.
+                  Price, discount and stock available
+                  for purchase.
                 </p>
               </div>
             </div>
@@ -786,7 +754,6 @@ export default function AddProduct() {
                 })}
               />
             </div>
-
 
             <div className="col-md-4">
               <label className="form-label">
@@ -812,7 +779,6 @@ export default function AddProduct() {
               </small>
             </div>
 
-
             <div className="col-md-4">
               <label className="form-label">
                 General Stock
@@ -832,14 +798,11 @@ export default function AddProduct() {
           <div className="souk-admin-subsection">
             <div className="souk-admin-subsection-heading">
               <div>
-                <h5>
-                  Size & Stock
-                </h5>
+                <h5>Size & Stock</h5>
 
                 <p>
-                  Keep the existing size
-                  selector connected to its
-                  stock quantity.
+                  Keep the existing size selector
+                  connected to its stock quantity.
                 </p>
               </div>
 
@@ -902,9 +865,7 @@ export default function AddProduct() {
                 <button
                   type="button"
                   className="btn btn-outline-danger"
-                  onClick={() =>
-                    removeSizeRow(index)
-                  }
+                  onClick={() => removeSizeRow(index)}
                 >
                   Remove
                 </button>
@@ -913,20 +874,18 @@ export default function AddProduct() {
           </div>
         </section>
 
+        {/* SECTION 03: PRODUCT DESCRIPTION */}
         <section className="souk-admin-form-section">
           <div className="souk-admin-section-heading">
             <div>
               <span>03</span>
 
               <div>
-                <h4>
-                  Product Description
-                </h4>
+                <h4>Product Description</h4>
 
                 <p>
-                  This is the editorial
-                  description shown above the
-                  specification table.
+                  This is the editorial description shown
+                  above the specification table.
                 </p>
               </div>
             </div>
@@ -946,21 +905,19 @@ export default function AddProduct() {
           />
         </section>
 
+        {/* SECTION 04: PRODUCT DETAILS */}
         <section className="souk-admin-form-section">
           <div className="souk-admin-section-heading">
             <div>
               <span>04</span>
 
               <div>
-                <h4>
-                  Product Details
-                </h4>
+                <h4>Product Details</h4>
 
                 <p>
-                  Enter the actual product
-                  information. The text shown
-                  inside empty fields is only an
-                  example.
+                  Enter the actual product information.
+                  The text shown inside empty fields is
+                  only an example.
                 </p>
               </div>
             </div>
@@ -1000,9 +957,7 @@ export default function AddProduct() {
             <textarea
               rows="3"
               className="form-control"
-              value={
-                detailValues.note || ""
-              }
+              value={detailValues.note || ""}
               onChange={(event) =>
                 updateDetail(
                   "note",
@@ -1014,19 +969,18 @@ export default function AddProduct() {
           </div>
         </section>
 
+        {/* SECTION 05: CARE INSTRUCTIONS */}
         <section className="souk-admin-form-section">
           <div className="souk-admin-section-heading">
             <div>
               <span>05</span>
 
               <div>
-                <h4>
-                  Care Instructions
-                </h4>
+                <h4>Care Instructions</h4>
 
                 <p>
-                  Each item becomes a bullet
-                  point under Care Instructions.
+                  Each item becomes a bullet point
+                  under Care Instructions.
                 </p>
               </div>
             </div>
@@ -1035,9 +989,7 @@ export default function AddProduct() {
               type="button"
               className="btn btn-outline-dark"
               onClick={() =>
-                addListItem(
-                  setCareInstructions
-                )
+                addListItem(setCareInstructions)
               }
             >
               + Add Instruction
@@ -1045,60 +997,56 @@ export default function AddProduct() {
           </div>
 
           <div className="souk-admin-list-editor">
-            {careInstructions.map(
-              (item, index) => (
-                <div
-                  className="souk-admin-list-row"
-                  key={index}
+            {careInstructions.map((item, index) => (
+              <div
+                className="souk-admin-list-row"
+                key={index}
+              >
+                <span>•</span>
+
+                <input
+                  type="text"
+                  className="form-control"
+                  value={item}
+                  placeholder="e.g. Gentle hand wash recommended"
+                  onChange={(event) =>
+                    updateListItem(
+                      setCareInstructions,
+                      index,
+                      event.target.value
+                    )
+                  }
+                />
+
+                <button
+                  type="button"
+                  className="btn btn-outline-danger"
+                  onClick={() =>
+                    removeListItem(
+                      setCareInstructions,
+                      index
+                    )
+                  }
                 >
-                  <span>•</span>
-
-                  <input
-                    type="text"
-                    className="form-control"
-                    value={item}
-                    placeholder="e.g. Gentle hand wash recommended"
-                    onChange={(event) =>
-                      updateListItem(
-                        setCareInstructions,
-                        index,
-                        event.target.value
-                      )
-                    }
-                  />
-
-                  <button
-                    type="button"
-                    className="btn btn-outline-danger"
-                    onClick={() =>
-                      removeListItem(
-                        setCareInstructions,
-                        index
-                      )
-                    }
-                  >
-                    ×
-                  </button>
-                </div>
-              )
-            )}
+                  ×
+                </button>
+              </div>
+            ))}
           </div>
         </section>
 
+        {/* SECTION 06: DELIVERY AND SERVICES */}
         <section className="souk-admin-form-section">
           <div className="souk-admin-section-heading">
             <div>
               <span>06</span>
 
               <div>
-                <h4>
-                  Delivery & Services
-                </h4>
+                <h4>Delivery & Services</h4>
 
                 <p>
-                  Each item becomes a bullet
-                  point in the delivery/services
-                  section.
+                  Each item becomes a bullet point in
+                  the delivery/services section.
                 </p>
               </div>
             </div>
@@ -1107,9 +1055,7 @@ export default function AddProduct() {
               type="button"
               className="btn btn-outline-dark"
               onClick={() =>
-                addListItem(
-                  setDeliveryServices
-                )
+                addListItem(setDeliveryServices)
               }
             >
               + Add Service
@@ -1117,60 +1063,57 @@ export default function AddProduct() {
           </div>
 
           <div className="souk-admin-list-editor">
-            {deliveryServices.map(
-              (item, index) => (
-                <div
-                  className="souk-admin-list-row"
-                  key={index}
+            {deliveryServices.map((item, index) => (
+              <div
+                className="souk-admin-list-row"
+                key={index}
+              >
+                <span>•</span>
+
+                <input
+                  type="text"
+                  className="form-control"
+                  value={item}
+                  placeholder="e.g. Pan-India Delivery Available"
+                  onChange={(event) =>
+                    updateListItem(
+                      setDeliveryServices,
+                      index,
+                      event.target.value
+                    )
+                  }
+                />
+
+                <button
+                  type="button"
+                  className="btn btn-outline-danger"
+                  onClick={() =>
+                    removeListItem(
+                      setDeliveryServices,
+                      index
+                    )
+                  }
                 >
-                  <span>•</span>
-
-                  <input
-                    type="text"
-                    className="form-control"
-                    value={item}
-                    placeholder="e.g. Pan-India Delivery Available"
-                    onChange={(event) =>
-                      updateListItem(
-                        setDeliveryServices,
-                        index,
-                        event.target.value
-                      )
-                    }
-                  />
-
-                  <button
-                    type="button"
-                    className="btn btn-outline-danger"
-                    onClick={() =>
-                      removeListItem(
-                        setDeliveryServices,
-                        index
-                      )
-                    }
-                  >
-                    ×
-                  </button>
-                </div>
-              )
-            )}
+                  ×
+                </button>
+              </div>
+            ))}
           </div>
         </section>
 
+        {/* SECTION 07: COLOUR VARIANTS AND IMAGES */}
         <section className="souk-admin-form-section">
           <div className="souk-admin-section-heading">
             <div>
               <span>07</span>
 
               <div>
-                <h4>
-                  Colour Variants & Images
-                </h4>
+                <h4>Colour Variants & Images</h4>
 
                 <p>
-                  Keep colour-specific
-                  galleries connected to the
-                  existing product image system.
+                  Keep colour-specific galleries
+                  connected to the existing product
+                  image system.
                 </p>
               </div>
             </div>
@@ -1184,164 +1127,142 @@ export default function AddProduct() {
             </button>
           </div>
 
-          {colorVariants.map(
-            (variant, colorIndex) => (
-              <div
-                className="souk-admin-color-card"
-                key={colorIndex}
-              >
-                <div className="row g-3 align-items-end">
-                  <div className="col-md-5">
-                    <label className="form-label">
-                      Colour Name
-                    </label>
-
-                    <input
-                      type="text"
-                      className="form-control"
-                      value={variant.name}
-                      placeholder="e.g. Mustard"
-                      onChange={(e) =>
-                        updateColorVariant(
-                          colorIndex,
-                          "name",
-                          e.target.value
-                        )
-                      }
-                    />
-                  </div>
-
-                  <div className="col-md-4">
-                    <label className="form-label">
-                      Colour Swatch
-                    </label>
-
-                    <div className="souk-admin-color-input">
-                      <input
-                        type="color"
-                        value={
-                          variant.hex ||
-                          "#000000"
-                        }
-                        onChange={(e) =>
-                          updateColorVariant(
-                            colorIndex,
-                            "hex",
-                            e.target.value
-                          )
-                        }
-                      />
-
-                      <span>
-                        {variant.hex}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="col-md-3">
-                    <button
-                      type="button"
-                      className="btn btn-outline-danger w-100"
-                      onClick={() =>
-                        removeColorVariant(
-                          colorIndex
-                        )
-                      }
-                    >
-                      Remove Colour
-                    </button>
-                  </div>
-                </div>
-
-                <div className="mt-4">
+          {colorVariants.map((variant, colorIndex) => (
+            <div
+              className="souk-admin-color-card"
+              key={colorIndex}
+            >
+              <div className="row g-3 align-items-end">
+                <div className="col-md-5">
                   <label className="form-label">
-                    Images for{" "}
-                    {variant.name ||
-                      "this colour"}
+                    Colour Name
                   </label>
 
                   <input
-                    type="file"
-                    accept="image/*"
-                    multiple
+                    type="text"
                     className="form-control"
+                    value={variant.name}
+                    placeholder="e.g. Mustard"
                     onChange={(e) =>
-                      handleColorFiles(
+                      updateColorVariant(
                         colorIndex,
-                        e
+                        "name",
+                        e.target.value
                       )
                     }
                   />
                 </div>
 
-                <div className="souk-admin-image-grid">
-                  {variant.existingImages.map(
-                    (image) => (
-                      <div
-                        className="souk-admin-image-item"
-                        key={image.public_id}
-                      >
-                        <img
-                          src={image.url}
-                          alt={
-                            variant.name
-                          }
-                        />
+                <div className="col-md-4">
+                  <label className="form-label">
+                    Colour Swatch
+                  </label>
 
-                        <button
-                          type="button"
-                          onClick={() =>
-                            removeExistingColorImage(
-                              colorIndex,
-                              image
-                            )
-                          }
-                        >
-                          ×
-                        </button>
-                      </div>
-                    )
-                  )}
+                  <div className="souk-admin-color-input">
+                    <input
+                      type="color"
+                      value={variant.hex || "#000000"}
+                      onChange={(e) =>
+                        updateColorVariant(
+                          colorIndex,
+                          "hex",
+                          e.target.value
+                        )
+                      }
+                    />
 
-                  {variant.previews.map(
-                    (
-                      image,
-                      imageIndex
-                    ) => (
-                      <div
-                        className="souk-admin-image-item"
-                        key={`${colorIndex}-${imageIndex}`}
-                      >
-                        <img
-                          src={image}
-                          alt="Preview"
-                        />
+                    <span>{variant.hex}</span>
+                  </div>
+                </div>
 
-                        <button
-                          type="button"
-                          onClick={() =>
-                            removeNewColorImage(
-                              colorIndex,
-                              imageIndex
-                            )
-                          }
-                        >
-                          ×
-                        </button>
-                      </div>
-                    )
-                  )}
+                <div className="col-md-3">
+                  <button
+                    type="button"
+                    className="btn btn-outline-danger w-100"
+                    onClick={() =>
+                      removeColorVariant(colorIndex)
+                    }
+                  >
+                    Remove Colour
+                  </button>
                 </div>
               </div>
-            )
-          )}
+
+              <div className="mt-4">
+                <label className="form-label">
+                  Images for {variant.name || "this colour"}
+                </label>
+
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="form-control"
+                  onChange={(e) =>
+                    handleColorFiles(colorIndex, e)
+                  }
+                />
+              </div>
+
+              <div className="souk-admin-image-grid">
+                {variant.existingImages.map((image) => (
+                  <div
+                    className="souk-admin-image-item"
+                    key={image.public_id}
+                  >
+                    <img
+                      src={image.url}
+                      alt={variant.name}
+                    />
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        removeExistingColorImage(
+                          colorIndex,
+                          image
+                        )
+                      }
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+
+                {variant.previews.map(
+                  (image, imageIndex) => (
+                    <div
+                      className="souk-admin-image-item"
+                      key={`${colorIndex}-${imageIndex}`}
+                    >
+                      <img
+                        src={image}
+                        alt="Preview"
+                      />
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          removeNewColorImage(
+                            colorIndex,
+                            imageIndex
+                          )
+                        }
+                      >
+                        ×
+                      </button>
+                    </div>
+                  )
+                )}
+              </div>
+            </div>
+          ))}
 
           {colorVariants.length === 0 && (
             <div className="souk-admin-empty-colors">
-              No colour variants added. Add a
-              colour when you want selectable
-              colour swatches and
-              colour-specific galleries.
+              No colour variants added. Add a colour
+              when you want selectable colour swatches
+              and colour-specific galleries.
             </div>
           )}
 
@@ -1349,49 +1270,40 @@ export default function AddProduct() {
             colorVariants.length === 0 &&
             existingImages.length > 0 && (
               <div className="mt-4">
-                <h5>
-                  Existing Product Images
-                </h5>
+                <h5>Existing Product Images</h5>
 
                 <div className="souk-admin-image-grid">
-                  {existingImages.map(
-                    (image) => (
-                      <div
-                        className="souk-admin-image-item"
-                        key={image.public_id}
-                      >
-                        <img
-                          src={image.url}
-                          alt="Product"
-                        />
+                  {existingImages.map((image) => (
+                    <div
+                      className="souk-admin-image-item"
+                      key={image.public_id}
+                    >
+                      <img
+                        src={image.url}
+                        alt="Product"
+                      />
 
-                        <button
-                          type="button"
-                          onClick={() =>
-                            removeLegacyImage(
-                              image
-                            )
-                          }
-                        >
-                          ×
-                        </button>
-                      </div>
-                    )
-                  )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          removeLegacyImage(image)
+                        }
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
                 </div>
               </div>
             )}
         </section>
 
+        {/* FORM ACTIONS */}
         <div className="souk-admin-form-actions">
           <button
             type="button"
             className="btn btn-light"
-            onClick={() =>
-              navigate(
-                "/admin/products"
-              )
-            }
+            onClick={() => navigate("/admin/products")}
           >
             Cancel
           </button>

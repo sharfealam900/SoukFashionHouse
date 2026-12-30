@@ -157,6 +157,11 @@ const productSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    instagramReelUrl: {
+      type: String,
+      default: "",
+      trim: true,
+    },
     productDetails: {
       type: productDetailsSchema,
       default: () => ({}),

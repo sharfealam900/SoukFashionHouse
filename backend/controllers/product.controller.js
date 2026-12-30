@@ -1,4 +1,3 @@
-
 import Product from "../models/product.model.js";
 import Category from "../models/category.model.js";
 import uploadToCloudinary from "../utils/uploadToCloudinary.js";
@@ -78,11 +77,15 @@ const parseProductDetails = (value) => {
   });
 
   details.careInstructions = Array.isArray(parsed.careInstructions)
-    ? parsed.careInstructions.map((item) => String(item ?? "").trim()).filter(Boolean)
+    ? parsed.careInstructions
+        .map((item) => String(item ?? "").trim())
+        .filter(Boolean)
     : [];
 
   details.deliveryServices = Array.isArray(parsed.deliveryServices)
-    ? parsed.deliveryServices.map((item) => String(item ?? "").trim()).filter(Boolean)
+    ? parsed.deliveryServices
+        .map((item) => String(item ?? "").trim())
+        .filter(Boolean)
     : [];
 
   return details;
@@ -101,6 +104,7 @@ const buildProductDetailsFromRequest = (body) => {
 
   if (body.careInstructions !== undefined) {
     const care = parseJson(body.careInstructions, []);
+
     details.careInstructions = Array.isArray(care)
       ? care.map((item) => String(item ?? "").trim()).filter(Boolean)
       : [];
@@ -108,6 +112,7 @@ const buildProductDetailsFromRequest = (body) => {
 
   if (body.deliveryServices !== undefined) {
     const delivery = parseJson(body.deliveryServices, []);
+
     details.deliveryServices = Array.isArray(delivery)
       ? delivery.map((item) => String(item ?? "").trim()).filter(Boolean)
       : [];
@@ -326,6 +331,7 @@ export const createProduct = async (req, res) => {
       sizes,
       colors,
       colorVariants,
+      instagramReelUrl,
     } = req.body;
 
     if (!name?.trim()) {
@@ -398,6 +404,7 @@ export const createProduct = async (req, res) => {
       name: name.trim(),
       slug,
       description: description.trim(),
+      instagramReelUrl: String(instagramReelUrl || "").trim(),
       productDetails,
       category,
       brand: String(brand || "").trim(),
@@ -430,13 +437,18 @@ export const createProduct = async (req, res) => {
 export const getProducts = async (req, res) => {
   try {
     const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
-    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 20, 1), 40);
+    const limit = Math.min(
+      Math.max(parseInt(req.query.limit, 10) || 20, 1),
+      40
+    );
 
     const search =
       typeof req.query.search === "string" ? req.query.search.trim() : "";
 
     const category =
-      typeof req.query.category === "string" ? req.query.category.trim() : "";
+      typeof req.query.category === "string"
+        ? req.query.category.trim()
+        : "";
 
     const sort =
       typeof req.query.sort === "string" ? req.query.sort : "featured";
@@ -486,7 +498,7 @@ export const getProducts = async (req, res) => {
     const [products, total] = await Promise.all([
       Product.find(filter)
         .select(
-          "name slug category price discount stock sizes colors colorVariants images featured createdAt averageRating totalReviews"
+          "name slug category price discount stock sizes colors colorVariants images featured createdAt averageRating totalReviews instagramReelUrl"
         )
         .populate("category", "name slug")
         .sort(sortOption)
@@ -590,6 +602,7 @@ export const updateProduct = async (req, res) => {
       colorVariants,
       featured,
       isActive,
+      instagramReelUrl,
     } = req.body;
 
     const product = await Product.findById(req.params.id);
@@ -675,12 +688,18 @@ export const updateProduct = async (req, res) => {
       nextImages = [...(product.images || []), ...uploadedImages];
     }
 
-    if (name !== undefined) product.name = String(name).trim();
+    if (name !== undefined) {
+      product.name = String(name).trim();
+    }
 
     product.slug = nextSlug;
 
     if (description !== undefined) {
       product.description = String(description).trim();
+    }
+
+    if (instagramReelUrl !== undefined) {
+      product.instagramReelUrl = String(instagramReelUrl || "").trim();
     }
 
     if (category !== undefined) product.category = category;
@@ -853,7 +872,7 @@ export const getBestSellers = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: "Failed to load best sellers",
+      message: error.message || "Failed to load best sellers",
     });
   }
 };
@@ -885,7 +904,7 @@ export const getNewArrivals = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: "Failed to load new arrivals",
+      message: error.message || "Failed to load new arrivals",
     });
   }
 };
@@ -932,7 +951,7 @@ export const getHomeSections = async (req, res) => {
 
     return res.status(500).json({
       success: false,
-      message: "Failed to load homepage products",
+      message: error.message || "Failed to load homepage products",
     });
   }
 };
