@@ -59,7 +59,7 @@ export default function BestSeller() {
 
             <div className="container best-seller-container">
 
-   
+
 
                 <div className="best-seller-intro">
 
@@ -213,42 +213,48 @@ export default function BestSeller() {
                                         swiper.navigation.update();
                                     }, 100);
                                 }}
-                                breakpoints={{
-                                    0: {
-                                        slidesPerView: 1,
-                                        spaceBetween: 14,
-                                    },
-
-                                    480: {
-                                        slidesPerView: 1,
-                                        spaceBetween: 16,
-                                    },
-
-                                    576: {
-                                        slidesPerView: 2,
-                                        spaceBetween: 18,
-                                    },
-
-                                    768: {
-                                        slidesPerView: 3,
-                                        spaceBetween: 20,
-                                    },
-
-                                    992: {
-                                        slidesPerView: 4,
-                                        spaceBetween: 22,
-                                    },
-
-                                    1200: {
-                                        slidesPerView: 5,
-                                        spaceBetween: 22,
-                                    },
-
-                                    1400: {
-                                        slidesPerView: 5,
-                                        spaceBetween: 20,
-                                    },
-                                }}
+breakpoints={{
+    0: {
+        slidesPerView: 1.12,
+        spaceBetween: 12,
+    },
+    360: {
+        slidesPerView: 1.28,
+        spaceBetween: 13,
+    },
+    390: {
+        slidesPerView: 1.35,
+        spaceBetween: 14,
+    },
+    430: {
+        slidesPerView: 1.48,
+        spaceBetween: 14,
+    },
+    480: {
+        slidesPerView: 1.65,
+        spaceBetween: 16,
+    },
+    576: {
+        slidesPerView: 2.1,
+        spaceBetween: 17,
+    },
+    768: {
+        slidesPerView: 3,
+        spaceBetween: 20,
+    },
+    992: {
+        slidesPerView: 4,
+        spaceBetween: 22,
+    },
+    1200: {
+        slidesPerView: 4,
+        spaceBetween: 24,
+    },
+    1600: {
+        slidesPerView: 5,
+        spaceBetween: 24,
+    },
+}}
                             >
 
                                 {products.map((product) => (

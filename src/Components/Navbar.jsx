@@ -1,4 +1,5 @@
-import React, { useEffect, useState, useRef } from "react";
+
+import React, { useEffect, useRef, useState } from "react";
 
 import {
   Search,
@@ -7,7 +8,6 @@ import {
   X,
   ChevronDown,
   User,
-  Menu,
   Home,
   Store,
   Info,
@@ -32,8 +32,6 @@ import { clearCart } from "../features/cart/cartSlice";
 
 import logo from "../assets/logo.jpg";
 
-
-
 export default function Navbar() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -41,9 +39,7 @@ export default function Navbar() {
   const categoryRef = useRef(null);
   const profileRef = useRef(null);
 
-  const { user } = useSelector(
-    (state) => state.auth || {}
-  );
+  const { user } = useSelector((state) => state.auth || {});
 
   const cartCount = useSelector(
     (state) => state.cart?.totalItems || 0
@@ -53,9 +49,9 @@ export default function Navbar() {
     (state) => state.wishlist?.wishlist?.length || 0
   );
 
-  /* =========================
+  /* =====================================
      STATES
-  ========================= */
+  ===================================== */
 
   const [mobileMenu, setMobileMenu] = useState(false);
   const [search, setSearch] = useState("");
@@ -65,68 +61,105 @@ export default function Navbar() {
   const [profileDropdown, setProfileDropdown] = useState(false);
 
   const [scrolled, setScrolled] = useState(false);
-
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
-  /* =========================
+  /* =====================================
      GET CATEGORIES
-  ========================= */
+  ===================================== */
 
   useEffect(() => {
-    getCategories();
+    let isMounted = true;
+
+    const fetchCategories = async () => {
+      try {
+        const { data } = await api.get("/categories");
+
+        const categoryList = Array.isArray(data?.categories)
+          ? data.categories
+          : Array.isArray(data)
+            ? data
+            : [];
+
+        if (isMounted) {
+          setCategories(categoryList);
+        }
+      } catch (error) {
+        console.error("Failed to load categories:", error);
+
+        if (isMounted) {
+          setCategories([]);
+        }
+      }
+    };
+
+    fetchCategories();
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
-  const getCategories = async () => {
-    try {
-      const { data } = await api.get("/categories");
-
-      setCategories(data?.categories || []);
-    } catch (error) {
-      console.error("Failed to load categories:", error);
-    }
-  };
-
-  /* =========================
-     NAVBAR SCROLL
-  ========================= */
+  /* =====================================
+     NAVBAR SCROLL EFFECT
+  ===================================== */
 
   useEffect(() => {
     const handleScroll = () => {
       setScrolled(window.scrollY > 40);
     };
 
-    window.addEventListener("scroll", handleScroll);
+    handleScroll();
+
+    window.addEventListener("scroll", handleScroll, {
+      passive: true,
+    });
 
     return () => {
       window.removeEventListener("scroll", handleScroll);
     };
   }, []);
 
-  /* =========================
-     LOCK BODY WHEN MOBILE DRAWER OPEN
-  ========================= */
+  /* =====================================
+     LOCK BODY WHEN MOBILE MENU IS OPEN
+  ===================================== */
 
   useEffect(() => {
-    if (mobileMenu) {
-      document.body.style.overflow = "hidden";
-      document.documentElement.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-      document.documentElement.style.overflow = "";
-    }
+    if (!mobileMenu) return;
+
+    const previousBodyOverflow = document.body.style.overflow;
+    const previousHtmlOverflow =
+      document.documentElement.style.overflow;
+
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
 
     return () => {
-      document.body.style.overflow = "";
-      document.documentElement.style.overflow = "";
+      document.body.style.overflow = previousBodyOverflow;
+      document.documentElement.style.overflow =
+        previousHtmlOverflow;
     };
   }, [mobileMenu]);
 
-  /* =========================
-     CLOSE DESKTOP PROFILE DROPDOWN
-  ========================= */
+  /* =====================================
+     CLOSE ALL MENUS
+  ===================================== */
+
+  const closeAllMenus = () => {
+    setMobileMenu(false);
+    setProfileDropdown(false);
+    setDropdown(false);
+  };
+
+  const closeMobileMenu = () => {
+    setMobileMenu(false);
+  };
+
+  /* =====================================
+     CLOSE PROFILE DROPDOWN ON OUTSIDE CLICK
+  ===================================== */
 
   useEffect(() => {
-    const handleOutsideClick = (event) => {
+    const handleOutsideProfileClick = (event) => {
       if (
         profileRef.current &&
         !profileRef.current.contains(event.target)
@@ -137,23 +170,23 @@ export default function Navbar() {
 
     document.addEventListener(
       "mousedown",
-      handleOutsideClick
+      handleOutsideProfileClick
     );
 
     return () => {
       document.removeEventListener(
         "mousedown",
-        handleOutsideClick
+        handleOutsideProfileClick
       );
     };
   }, []);
 
-  /* =========================
-     CLOSE CATEGORY DROPDOWN
-  ========================= */
+  /* =====================================
+     CLOSE CATEGORY DROPDOWN ON OUTSIDE CLICK
+  ===================================== */
 
   useEffect(() => {
-    const handleOutsideCategory = (event) => {
+    const handleOutsideCategoryClick = (event) => {
       if (
         categoryRef.current &&
         !categoryRef.current.contains(event.target)
@@ -164,84 +197,96 @@ export default function Navbar() {
 
     document.addEventListener(
       "mousedown",
-      handleOutsideCategory
+      handleOutsideCategoryClick
     );
 
     return () => {
       document.removeEventListener(
         "mousedown",
-        handleOutsideCategory
+        handleOutsideCategoryClick
       );
     };
   }, []);
 
-  /* =========================
-     SEARCH
-  ========================= */
+  /* =====================================
+     CLOSE MENUS WITH ESCAPE KEY
+  ===================================== */
 
+  useEffect(() => {
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        closeAllMenus();
+      }
+    };
 
-  const searchProduct = (e) => {
-    e.preventDefault();
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
+
+  /* =====================================
+     SEARCH PRODUCTS
+  ===================================== */
+
+  const searchProduct = (event) => {
+    event.preventDefault();
 
     const keyword = search.trim();
 
     if (!keyword) return;
 
-    navigate(
-      `/shop?${new URLSearchParams({
-        search: keyword,
-      }).toString()}`
-    );
+    const params = new URLSearchParams({
+      search: keyword,
+    });
 
+    closeAllMenus();
     setSearch("");
-    setMobileMenu(false);
-    setDropdown(false);
-    setProfileDropdown(false);
+
+    navigate(`/shop?${params.toString()}`);
   };
 
-
-  /* =========================
-     CLOSE MOBILE MENU
-  ========================= */
-
-  const closeMobileMenu = () => {
-    setMobileMenu(false);
-  };
-
-  /* =========================
+  /* =====================================
      PROFILE BUTTON
-     
-     DESKTOP:
-     small futuristic dropdown
 
-     MOBILE:
-     full navigation drawer
-  ========================= */
+     Desktop:
+     Opens the profile dropdown.
 
-  const handleProfileClick = (e) => {
-    e.stopPropagation();
+     Mobile:
+     Opens the mobile navigation drawer.
 
-    /*
-      On mobile the profile icon IS the menu button.
-      CSS handles which interface is visible.
-    */
+     Detects the actual visibility of the
+     desktop navigation rather than relying
+     on a hardcoded screen-width breakpoint.
+  ===================================== */
 
-    setMobileMenu((prev) => !prev);
+  const handleProfileClick = (event) => {
+    event.stopPropagation();
 
-    setProfileDropdown(false);
+    const desktopNavigation =
+      document.querySelector(".desktop-menu");
+
+    const desktopNavigationHidden =
+      !desktopNavigation ||
+      window.getComputedStyle(desktopNavigation).display ===
+        "none" ||
+      desktopNavigation.getClientRects().length === 0;
+
+    if (desktopNavigationHidden) {
+      setMobileMenu((previous) => !previous);
+      setProfileDropdown(false);
+      setDropdown(false);
+    } else {
+      setProfileDropdown((previous) => !previous);
+      setMobileMenu(false);
+      setDropdown(false);
+    }
   };
 
-  /* =========================
-     DESKTOP PROFILE
-  ========================= */
-
-  const handleDesktopProfileClick = (e) => {
-    e.stopPropagation();
-
-    setProfileDropdown((prev) => !prev);
-  };
-
-
+  /* =====================================
+     LOGOUT
+  ===================================== */
 
   const logoutHandler = async () => {
     if (isLoggingOut) return;
@@ -250,71 +295,59 @@ export default function Navbar() {
 
     try {
       await api.post("/users/logout");
-
-      localStorage.removeItem("token");
-      localStorage.removeItem("user");
-      localStorage.removeItem("userId");
-      localStorage.removeItem("userid");
-      localStorage.removeItem("accessToken");
-      localStorage.removeItem("refreshToken");
-
-      dispatch(logout());
-      dispatch(clearWishlist());
-      dispatch(clearCart());
-
-      setProfileDropdown(false);
-      setMobileMenu(false);
-      setDropdown(false);
-
-      await new Promise((resolve) => {
-        setTimeout(resolve, 900);
-      });
-
-      navigate("/", {
-        replace: true,
-      });
     } catch (error) {
-      console.error("Logout error:", error);
+      // The local session will still be cleared if
+      // the server logout request fails.
+      console.error("Logout request failed:", error);
+    } finally {
+      const storageKeys = [
+        "token",
+        "user",
+        "userId",
+        "userid",
+        "accessToken",
+        "refreshToken",
+      ];
 
-      localStorage.removeItem("token");
-      localStorage.removeItem("user");
-      localStorage.removeItem("userId");
-      localStorage.removeItem("userid");
-      localStorage.removeItem("accessToken");
-      localStorage.removeItem("refreshToken");
+      storageKeys.forEach((key) => {
+        localStorage.removeItem(key);
+      });
 
       dispatch(logout());
       dispatch(clearWishlist());
       dispatch(clearCart());
 
-      setProfileDropdown(false);
-      setMobileMenu(false);
-      setDropdown(false);
+      closeAllMenus();
+
+      setIsLoggingOut(false);
 
       navigate("/", {
         replace: true,
       });
-    } finally {
-      setIsLoggingOut(false);
     }
   };
-  /* =========================
-     NAVIGATION HELPER
-  ========================= */
 
-  const closeAllMenus = () => {
-    setMobileMenu(false);
-    setProfileDropdown(false);
-    setDropdown(false);
+  /* =====================================
+     CATEGORY LINK
+  ===================================== */
+
+  const getCategoryPath = (category) => {
+    const categorySlug = category?.slug || category?._id;
+
+    return `/category/${encodeURIComponent(categorySlug || "")}`;
   };
 
   return (
     <>
+      {/* =====================================
+          LOGOUT LOADING OVERLAY
+      ===================================== */}
+
       {isLoggingOut && (
         <div className="souk-logout-overlay">
           <div className="souk-logout-card">
             <div className="souk-logout-icon">
-              <div className="souk-logout-spinner"></div>
+              <div className="souk-logout-spinner" />
             </div>
 
             <h3>Logging you out</h3>
@@ -326,23 +359,22 @@ export default function Navbar() {
         </div>
       )}
 
-
-
+      {/* =====================================
+          MAIN NAVBAR
+      ===================================== */}
 
       <header
-        className={`navbar ${scrolled ? "active" : ""
-          }`}
+        className={`navbar ${scrolled ? "active" : ""}`}
       >
         <div className="navbar-container">
 
-          {/* =================================
-              LOGO
-          ================================= */}
+          {/* LOGO */}
 
           <Link
             to="/"
             className="logo"
             onClick={closeAllMenus}
+            aria-label="Souk Fashion House home"
           >
             <img
               src={logo}
@@ -350,17 +382,21 @@ export default function Navbar() {
             />
           </Link>
 
-          {/* =================================
+          {/* =====================================
               DESKTOP NAVIGATION
-          ================================= */}
+          ===================================== */}
 
-          <nav className="desktop-menu">
-
+          <nav
+            className="desktop-menu"
+            aria-label="Main navigation"
+          >
             <NavLink
               to="/"
+              end
               className={({ isActive }) =>
                 isActive ? "active-link" : ""
               }
+              onClick={closeAllMenus}
             >
               Home
             </NavLink>
@@ -370,13 +406,12 @@ export default function Navbar() {
               className={({ isActive }) =>
                 isActive ? "active-link" : ""
               }
+              onClick={closeAllMenus}
             >
               Shop
             </NavLink>
 
-            {/* =========================
-                CATEGORIES
-            ========================= */}
+            {/* CATEGORIES */}
 
             <div
               className="category-dropdown"
@@ -385,12 +420,14 @@ export default function Navbar() {
               <button
                 type="button"
                 className="filter-category-btn"
-                onClick={(e) => {
-                  e.stopPropagation();
+                onClick={(event) => {
+                  event.stopPropagation();
 
-                  setDropdown((prev) => !prev);
+                  setDropdown((previous) => !previous);
                   setProfileDropdown(false);
                 }}
+                aria-expanded={dropdown}
+                aria-haspopup="true"
               >
                 Categories
 
@@ -406,27 +443,33 @@ export default function Navbar() {
 
               {dropdown && (
                 <div className="desktop-category-menu">
-
                   <div className="desktop-category-header">
                     <span>SHOP BY CATEGORY</span>
                   </div>
 
-                  {categories.map((cat) => (
-                    <Link
-                      key={cat._id}
-                      to={`/category/${cat.slug}`}
-                      onClick={() =>
-                        setDropdown(false)
-                      }
-                    >
-                      <span>{cat.name}</span>
+                  {categories.length > 0 ? (
+                    categories.map((category) => (
+                      <Link
+                        key={
+                          category._id ||
+                          category.slug ||
+                          category.name
+                        }
+                        to={getCategoryPath(category)}
+                        onClick={closeAllMenus}
+                      >
+                        <span>{category.name}</span>
 
-                      <span className="category-arrow">
-                        →
-                      </span>
-                    </Link>
-                  ))}
-
+                        <span className="category-arrow">
+                          →
+                        </span>
+                      </Link>
+                    ))
+                  ) : (
+                    <div className="category-empty">
+                      No categories available
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -436,6 +479,7 @@ export default function Navbar() {
               className={({ isActive }) =>
                 isActive ? "active-link" : ""
               }
+              onClick={closeAllMenus}
             >
               About
             </NavLink>
@@ -445,47 +489,50 @@ export default function Navbar() {
               className={({ isActive }) =>
                 isActive ? "active-link" : ""
               }
+              onClick={closeAllMenus}
             >
               Contact
             </NavLink>
-
           </nav>
 
-          {/* =================================
-              SEARCH
-          ================================= */}
+          {/* =====================================
+              DESKTOP SEARCH
+          ===================================== */}
 
           <form
             className="navbar-search"
             onSubmit={searchProduct}
+            role="search"
           >
             <Search size={19} />
 
             <input
-              type="text"
+              type="search"
               placeholder="Search products..."
               value={search}
-              onChange={(e) =>
-                setSearch(e.target.value)
-              }
+              onChange={(event) => {
+                setSearch(event.target.value);
+              }}
+              aria-label="Search products"
             />
           </form>
 
-          {/* =================================
+          {/* =====================================
               RIGHT SIDE ICONS
-          ================================= */}
+          ===================================== */}
 
           <div className="navbar-icons">
 
-            {/* =========================
-                WISHLIST
-            ========================= */}
+            {/* WISHLIST */}
 
             <Link
               to="/wishlist"
               className="icon-box"
               onClick={closeAllMenus}
-              aria-label="Wishlist"
+              aria-label={`Wishlist${wishlistCount > 0
+                ? `, ${wishlistCount} items`
+                : ""
+                }`}
             >
               <Heart size={22} />
 
@@ -496,15 +543,17 @@ export default function Navbar() {
               )}
             </Link>
 
-            {/* =========================
-                CART
-            ========================= */}
+            {/* CART */}
 
             <Link
               to="/cart"
               className="icon-box"
+              data-cart-target="true"
               onClick={closeAllMenus}
-              aria-label="Cart"
+              aria-label={`Cart${cartCount > 0
+                ? `, ${cartCount} items`
+                : ""
+                }`}
             >
               <ShoppingBag size={22} />
 
@@ -515,48 +564,50 @@ export default function Navbar() {
               )}
             </Link>
 
-            {/* =================================
-                PROFILE
-                ONLY MENU BUTTON ON MOBILE
-            ================================= */}
+            {/* =====================================
+                PROFILE BUTTON
+            ===================================== */}
 
             <div
               className="profile-dropdown"
               ref={profileRef}
             >
-
               <button
                 type="button"
-                className={`profile-btn ${profileDropdown
-                  ? "profile-open"
-                  : ""
-                  }`}
+                className={`profile-btn ${
+                  profileDropdown || mobileMenu
+                    ? "profile-open"
+                    : ""
+                }`}
                 onClick={handleProfileClick}
                 aria-label="Account menu"
+                aria-expanded={
+                  profileDropdown || mobileMenu
+                }
               >
                 <User size={22} />
 
                 <span className="profile-dot" />
               </button>
 
-              {/* =================================
+              {/* =====================================
                   DESKTOP PROFILE DROPDOWN
-              ================================= */}
+              ===================================== */}
 
               <div
-                className={`profile-menu ${profileDropdown
-                  ? "profile-menu-open"
-                  : ""
-                  }`}
-                onClick={(e) =>
-                  e.stopPropagation()
-                }
+                className={`profile-menu ${
+                  profileDropdown
+                    ? "profile-menu-open"
+                    : ""
+                }`}
+                onClick={(event) => {
+                  event.stopPropagation();
+                }}
+                aria-hidden={!profileDropdown}
               >
-
-                {/* Account Header */}
+                {/* ACCOUNT HEADER */}
 
                 <div className="profile-menu-header">
-
                   <div className="profile-menu-avatar">
                     <User size={25} />
                   </div>
@@ -569,15 +620,14 @@ export default function Navbar() {
                     </span>
 
                     <strong>
-                      {user
-                        ? "My Account"
-                        : "Your Account"}
+                      {user ? "My Account" : "Your Account"}
                     </strong>
                   </div>
-
                 </div>
 
                 <div className="profile-menu-divider" />
+
+                {/* GUEST MENU */}
 
                 {!user ? (
                   <>
@@ -592,6 +642,7 @@ export default function Navbar() {
 
                       <span className="profile-item-content">
                         <strong>Login</strong>
+
                         <small>
                           Sign in to your account
                         </small>
@@ -613,6 +664,7 @@ export default function Navbar() {
 
                       <span className="profile-item-content">
                         <strong>Register</strong>
+
                         <small>
                           Create a new account
                         </small>
@@ -625,6 +677,8 @@ export default function Navbar() {
                   </>
                 ) : (
                   <>
+                    {/* LOGGED-IN USER MENU */}
+
                     <Link
                       to="/profile"
                       onClick={closeAllMenus}
@@ -636,6 +690,7 @@ export default function Navbar() {
 
                       <span className="profile-item-content">
                         <strong>Profile</strong>
+
                         <small>
                           Manage your account
                         </small>
@@ -657,6 +712,7 @@ export default function Navbar() {
 
                       <span className="profile-item-content">
                         <strong>Orders</strong>
+
                         <small>
                           View your orders
                         </small>
@@ -666,6 +722,8 @@ export default function Navbar() {
                         →
                       </span>
                     </Link>
+
+                    {/* ADMIN DASHBOARD */}
 
                     {user.role === "admin" && (
                       <Link
@@ -679,6 +737,7 @@ export default function Navbar() {
 
                         <span className="profile-item-content">
                           <strong>Dashboard</strong>
+
                           <small>
                             Manage your store
                           </small>
@@ -692,10 +751,13 @@ export default function Navbar() {
 
                     <div className="profile-menu-divider" />
 
+                    {/* LOGOUT */}
+
                     <button
                       type="button"
                       className="profile-logout"
                       onClick={logoutHandler}
+                      disabled={isLoggingOut}
                     >
                       <span>
                         <LogOut size={19} />
@@ -705,49 +767,38 @@ export default function Navbar() {
                     </button>
                   </>
                 )}
-
               </div>
-
             </div>
-
-            {/* =================================
-                IMPORTANT:
-                NO MOBILE MENU ICON HERE
-            ================================= */}
-
           </div>
-
         </div>
       </header>
 
       {/* =========================================
-          MOBILE DRAWER
-          Profile icon opens this drawer
+          MOBILE MENU OVERLAY
       ========================================= */}
 
       <div
-        className={`mobile-menu-overlay ${mobileMenu
-          ? "mobile-overlay-open"
-          : ""
-          }`}
+        className={`mobile-menu-overlay ${
+          mobileMenu ? "mobile-overlay-open" : ""
+        }`}
         onClick={closeMobileMenu}
+        aria-hidden={!mobileMenu}
       />
 
-      <aside
-        className={`mobile-menu ${mobileMenu
-          ? "mobile-menu-open"
-          : ""
-          }`}
-      >
+      {/* =========================================
+          MOBILE DRAWER
+      ========================================= */}
 
-        {/* =========================
-            DRAWER HEADER
-        ========================= */}
+      <aside
+        className={`mobile-menu ${
+          mobileMenu ? "mobile-menu-open" : ""
+        }`}
+        aria-hidden={!mobileMenu}
+      >
+        {/* DRAWER HEADER */}
 
         <div className="mobile-menu-header">
-
           <div className="mobile-menu-brand">
-
             <img
               src={logo}
               alt="SOUK Fashion House"
@@ -757,7 +808,6 @@ export default function Navbar() {
               <strong>SOUK</strong>
               <small>FASHION HOUSE</small>
             </div>
-
           </div>
 
           <button
@@ -768,10 +818,9 @@ export default function Navbar() {
           >
             <X size={22} />
           </button>
-
         </div>
 
-        {/* Decorative line */}
+        {/* DECORATIVE LINE */}
 
         <div className="mobile-menu-line">
           <span />
@@ -779,9 +828,7 @@ export default function Navbar() {
           <span />
         </div>
 
-        {/* =========================
-            DRAWER CONTENT
-        ========================= */}
+        {/* DRAWER CONTENT */}
 
         <div className="mobile-menu-content">
 
@@ -789,6 +836,7 @@ export default function Navbar() {
 
           <NavLink
             to="/"
+            end
             onClick={closeMobileMenu}
             className="mobile-nav-item"
           >
@@ -821,29 +869,34 @@ export default function Navbar() {
             </span>
           </NavLink>
 
-          {/* =========================
-              CATEGORIES
-          ========================= */}
+          {/* CATEGORIES */}
 
           <div className="mobile-category">
-
             <div className="mobile-section-title">
               CATEGORIES
             </div>
 
-            {categories.map((cat) => (
-              <Link
-                key={cat._id}
-                to={`/category/${cat.slug}`}
-                onClick={closeMobileMenu}
-                className="mobile-category-item"
-              >
-                <span>{cat.name}</span>
-
-                <span>→</span>
-              </Link>
-            ))}
-
+            {categories.length > 0 ? (
+              categories.map((category) => (
+                <Link
+                  key={
+                    category._id ||
+                    category.slug ||
+                    category.name
+                  }
+                  to={getCategoryPath(category)}
+                  onClick={closeMobileMenu}
+                  className="mobile-category-item"
+                >
+                  <span>{category.name}</span>
+                  <span>→</span>
+                </Link>
+              ))
+            ) : (
+              <div className="mobile-category-item">
+                <span>No categories available</span>
+              </div>
+            )}
           </div>
 
           {/* ABOUT */}
@@ -912,6 +965,7 @@ export default function Navbar() {
             to="/cart"
             onClick={closeMobileMenu}
             className="mobile-nav-item"
+            data-cart-target="true"
           >
             <span className="mobile-nav-icon">
               <ShoppingBag size={19} />
@@ -930,9 +984,7 @@ export default function Navbar() {
             </span>
           </NavLink>
 
-          {/* =========================
-              ACCOUNT
-          ========================= */}
+          {/* ACCOUNT */}
 
           <div className="mobile-account-title">
             ACCOUNT
@@ -1035,15 +1087,11 @@ export default function Navbar() {
               )}
             </>
           )}
-
         </div>
 
-        {/* =========================
-            MOBILE FOOTER
-        ========================= */}
+        {/* MOBILE FOOTER */}
 
         <div className="mobile-menu-footer">
-
           {!user ? (
             <Link
               to="/register"
@@ -1058,6 +1106,7 @@ export default function Navbar() {
               type="button"
               className="mobile-footer-logout"
               onClick={logoutHandler}
+              disabled={isLoggingOut}
             >
               <LogOut size={18} />
               Logout
@@ -1071,9 +1120,7 @@ export default function Navbar() {
               Timeless fashion, thoughtfully crafted.
             </small>
           </div>
-
         </div>
-
       </aside>
     </>
   );

@@ -1,49 +1,106 @@
-import React from 'react'
-import { Link } from 'react-router-dom'
+
+import React from "react";
+import { Link } from "react-router-dom";
+
+import { ArrowUpRight, Sparkles } from "lucide-react";
+
+import storyImage from "../assets/insta5.jpg";
+import detailImage from "../assets/Stole.jpg";
 
 export default function Story() {
-    return (
-        <>
-            <section className="story-section">
+  return (
+    <section className="souk-home-story">
 
-                <div className="container">
+      <div className="souk-home-story__container">
 
-                    <div className="story-content">
+        {/* Image composition */}
+        <div className="souk-home-story__visual">
 
-                        <span className="story-tag">
-                            OUR STORY
-                        </span>
+          <div className="souk-home-story__main-image">
+            <img
+              src={storyImage}
+              alt="Souk Fashion House contemporary ethnic fashion"
+              loading="lazy"
+            />
+          </div>
 
-                        <h2>
-                            Every Stitch Tells
-                            <br />
-                            A Story
-                        </h2>
+          <div className="souk-home-story__detail-image">
+            <img
+              src={detailImage}
+              alt="Traditional embroidered fabric detail"
+              loading="lazy"
+            />
+          </div>
 
-                        <p>
-                            Souk was founded with one simple idea:
-                            premium craftsmanship should remain timeless.
-                            Every shawl, saree, and embroidered suit is
-                            selected with care to celebrate tradition while
-                            embracing modern elegance.
-                        </p>
+          <div className="souk-home-story__seal">
+            <Sparkles size={18} strokeWidth={1.3} />
+            <span>THE SOUK</span>
+            <strong>EDIT</strong>
+          </div>
 
-                        <blockquote>
-                            "Where every weave carries a story,
-                            and every stitch reflects timeless elegance."
-                        </blockquote>
+        </div>
 
-                        <Link to="/story">
-                            <button className="story-btn">
-                                Read Our Story
-                            </button>
-                        </Link>
+        {/* Editorial copy */}
+        <div className="souk-home-story__content">
 
-                    </div>
+          <span className="souk-home-story__eyebrow">
+            OUR PHILOSOPHY
+          </span>
 
-                </div>
+          <h2>
+            Tradition,
+            <br />
+            reimagined for
+            <br />
+            <em>you.</em>
+          </h2>
 
-            </section>
-        </>
-    )
+          <div className="souk-home-story__rule" />
+
+          <p>
+            At Souk Fashion House, we celebrate the beauty
+            of distinctive style. Our collections bring
+            together expressive embroidery, considered
+            fabrics and timeless silhouettes.
+          </p>
+
+          <p>
+            From everyday favourites to pieces for
+            special occasions, discover fashion selected
+            to make your personal style feel effortless.
+          </p>
+
+          <blockquote>
+            “Wear what feels like you.”
+          </blockquote>
+
+          <div className="souk-home-story__actions">
+
+            <Link
+              to="/story"
+              className="souk-home-story__button"
+            >
+              Discover Our Story
+              <ArrowUpRight size={18} />
+            </Link>
+
+            <Link
+              to="/shop"
+              className="souk-home-story__text-link"
+            >
+              Explore the shop
+            </Link>
+
+          </div>
+
+          <span className="souk-home-story__signature">
+            SOUK FASHION HOUSE
+          </span>
+
+        </div>
+
+      </div>
+
+    </section>
+  );
 }

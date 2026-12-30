@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useRef, } from "react";
 import { useParams } from "react-router-dom";
 import useQueryParams from "../hooks/useQueryParams";
 import { Helmet } from "react-helmet-async";
@@ -10,6 +10,7 @@ import {
     FaHeart,
     FaRegHeart,
 } from "react-icons/fa";
+
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-hot-toast";
 
@@ -39,6 +40,8 @@ import ReviewList from "../Components/Reviews/ReviewList";
 import DeliveryEstimator from "../Components/Delivery/DeliveryEstimator";
 import KurtiSizeChart from "../Components/Product/KurtiSizeChart";
 import PageLoader from "../Components/PageLoader";
+
+import { animateProductToCart } from "../utils/animateProductToCart";
 
 
 
@@ -103,6 +106,7 @@ const ProductDetails = () => {
     const { searchParams, updateParams, } = useQueryParams();
 
     const dispatch = useDispatch();
+    const productImageRef = useRef(null);
 
     const wishlist = useSelector(
         (state) => state.wishlist.wishlist
@@ -581,6 +585,13 @@ const ProductDetails = () => {
                 await getCart();
 
             dispatch(setCart(data.cart));
+            animateProductToCart({
+    imageUrl:
+        activeImages?.[selectedImage]?.url ||
+        productImage,
+
+    sourceElement: productImageRef.current,
+});
 
             toast.success(
                 "Product added to cart"
@@ -842,7 +853,10 @@ const ProductDetails = () => {
 
 
                     <div className="souk-product-gallery">
-                        <div className="souk-product-main-image-box">
+                        <div
+    className="souk-product-main-image-box"
+    ref={productImageRef}
+>
                             <img
                                 src={
                                     activeImages[selectedImage]?.url ||

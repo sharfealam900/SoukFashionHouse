@@ -193,51 +193,48 @@ export default function NewArrival() {
                                 slidesPerGroup={1}
 
                                 loop={products.length > 4}
-
-                                breakpoints={{
-
-                                    0: {
-                                        slidesPerView: 1,
-                                        slidesPerGroup: 1,
-                                        spaceBetween: 15,
-                                    },
-
-                                    480: {
-                                        slidesPerView: 1,
-                                        slidesPerGroup: 1,
-                                        spaceBetween: 17,
-                                    },
-
-                                    576: {
-                                        slidesPerView: 2,
-                                        slidesPerGroup: 1,
-                                        spaceBetween: 19,
-                                    },
-
-                                    768: {
-                                        slidesPerView: 3,
-                                        slidesPerGroup: 1,
-                                        spaceBetween: 21,
-                                    },
-
-                                    992: {
-                                        slidesPerView: 4,
-                                        slidesPerGroup: 1,
-                                        spaceBetween: 22,
-                                    },
-
-                                    1200: {
-                                        slidesPerView: 2,
-                                        slidesPerGroup: 1,
-                                        spaceBetween: 24,
-                                    },
-
-                                    1400: {
-                                        slidesPerView: 5,
-                                        slidesPerGroup: 1,
-                                        spaceBetween: 22,
-                                    },
-                                }}
+breakpoints={{
+    0: {
+        slidesPerView: 1.12,
+        spaceBetween: 12,
+    },
+    360: {
+        slidesPerView: 1.28,
+        spaceBetween: 13,
+    },
+    390: {
+        slidesPerView: 1.35,
+        spaceBetween: 14,
+    },
+    430: {
+        slidesPerView: 1.48,
+        spaceBetween: 14,
+    },
+    480: {
+        slidesPerView: 1.65,
+        spaceBetween: 16,
+    },
+    576: {
+        slidesPerView: 2.1,
+        spaceBetween: 17,
+    },
+    768: {
+        slidesPerView: 3,
+        spaceBetween: 20,
+    },
+    992: {
+        slidesPerView: 4,
+        spaceBetween: 22,
+    },
+    1200: {
+        slidesPerView: 4,
+        spaceBetween: 24,
+    },
+    1600: {
+        slidesPerView: 5,
+        spaceBetween: 24,
+    },
+}}
 
                                 onSwiper={(swiper) => {
                                     setTimeout(() => {

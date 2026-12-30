@@ -1,18 +1,28 @@
 
-import { useEffect, useMemo, useState } from "react";
+import {
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+} from "react";
+
 import { Link } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
+import { toast } from "react-hot-toast";
 
 import {
     FaShoppingBag,
     FaHeart,
     FaStar,
-    FaTimes,
 } from "react-icons/fa";
 
-import toast from "react-hot-toast";
+// 3D Add to Cart animation
+import { animateProductToCart } from "../../utils/animateProductToCart";
 
-import { useDispatch, useSelector } from "react-redux";
+// Product selection modal
+import ProductQuickAddModal from "./ProductQuickAddModal";
 
+// Cart API and Redux
 import {
     addToCart,
     getCart,
@@ -20,6 +30,7 @@ import {
 
 import { setCart } from "../../features/cart/cartSlice";
 
+// Wishlist API and Redux
 import {
     addToWishlist,
     removeWishlistItem,
@@ -28,8 +39,13 @@ import {
 
 import { setWishlist } from "../../features/wishlist/wishlistSlice";
 
+
 export default function ProductCard({ product }) {
+
     const dispatch = useDispatch();
+
+    // Reference to the actual product card.
+    const productCardRef = useRef(null);
 
     const { isAuthenticated } = useSelector(
         (state) => state.auth
@@ -39,15 +55,30 @@ export default function ProductCard({ product }) {
         (state) => state.wishlist
     );
 
+
+    // ==========================================
+    // PRODUCT IMAGES
+    // ==========================================
+
     const images = useMemo(() => {
+
         if (!Array.isArray(product?.images)) {
             return [];
         }
 
-        return product.images.filter((image) => image?.url);
+        return product.images.filter(
+            (image) => image?.url
+        );
+
     }, [product?.images]);
 
+
+    // ==========================================
+    // PRODUCT SIZES
+    // ==========================================
+
     const productSizes = useMemo(() => {
+
         let sizes = product?.sizes || [];
 
         if (
@@ -58,7 +89,11 @@ export default function ProductCard({ product }) {
             try {
                 sizes = JSON.parse(sizes[0]);
             } catch (error) {
-                console.error("Invalid product sizes:", error);
+                console.error(
+                    "Invalid product sizes:",
+                    error
+                );
+
                 sizes = [];
             }
         }
@@ -69,7 +104,11 @@ export default function ProductCard({ product }) {
 
         return sizes
             .map((item) => {
-                if (!item || typeof item !== "object") {
+
+                if (
+                    !item ||
+                    typeof item !== "object"
+                ) {
                     return null;
                 }
 
@@ -77,36 +116,59 @@ export default function ProductCard({ product }) {
                     size: item.size,
                     stock: Number(item.stock || 0),
                 };
+
             })
-            .filter((item) => item && item.size !== undefined);
+            .filter(
+                (item) =>
+                    item && item.size !== undefined
+            );
+
     }, [product?.sizes]);
 
-const productColors = useMemo(() => {
-    if (
-        Array.isArray(product?.colorVariants) &&
-        product.colorVariants.length > 0
-    ) {
-        return product.colorVariants
-            .filter((item) => item?.name)
-            .map((item) => ({
-                name: String(item.name).trim(),
-                hex: item.hex || "#000000",
-            }));
-    }
 
-    if (Array.isArray(product?.colors)) {
-        return product.colors
-            .filter(Boolean)
-            .map((color) => ({
-                name: String(color).trim(),
-                hex: "#000000",
-            }));
-    }
+    // ==========================================
+    // PRODUCT COLOURS
+    // ==========================================
 
-    return [];
-}, [product?.colorVariants, product?.colors]);
+    const productColors = useMemo(() => {
+
+        if (
+            Array.isArray(product?.colorVariants) &&
+            product.colorVariants.length > 0
+        ) {
+            return product.colorVariants
+                .filter((item) => item?.name)
+                .map((item) => ({
+                    name: String(item.name).trim(),
+                    hex: item.hex || "#000000",
+                }));
+        }
+
+        if (Array.isArray(product?.colors)) {
+
+            return product.colors
+                .filter(Boolean)
+                .map((color) => ({
+                    name: String(color).trim(),
+                    hex: "#000000",
+                }));
+
+        }
+
+        return [];
+
+    }, [
+        product?.colorVariants,
+        product?.colors,
+    ]);
+
+
+    // ==========================================
+    // SIZE AND STOCK CHECKS
+    // ==========================================
 
     const hasSizes = productSizes.length > 0;
+
     const hasColors = productColors.length > 0;
 
     const hasAvailableSize = productSizes.some(
@@ -117,44 +179,101 @@ const productColors = useMemo(() => {
         ? !hasAvailableSize
         : Number(product?.stock || 0) <= 0;
 
+
+    // ==========================================
+    // WISHLIST CHECK
+    // ==========================================
+
     const isWishlisted = wishlist.some(
         (item) =>
-            item?._id?.toString() === product?._id?.toString()
+            item?._id?.toString() ===
+            product?._id?.toString()
     );
 
-    const discount = Number(product?.discount || 0);
-    const originalPrice = Number(product?.price || 0);
+
+    // ==========================================
+    // PRODUCT PRICING
+    // ==========================================
+
+    const discount = Number(
+        product?.discount || 0
+    );
+
+    const originalPrice = Number(
+        product?.price || 0
+    );
 
     const finalPrice =
-        originalPrice - (originalPrice * discount) / 100;
+        originalPrice -
+        (originalPrice * discount) / 100;
 
-    const [currentImage, setCurrentImage] = useState(0);
-    const [isHovering, setIsHovering] = useState(false);
-    const [showSizeModal, setShowSizeModal] = useState(false);
-    const [selectedSize, setSelectedSize] = useState(null);
-    const [selectedColor, setSelectedColor] = useState("");
-    const [addingToCart, setAddingToCart] = useState(false);
+
+    // ==========================================
+    // COMPONENT STATES
+    // ==========================================
+
+    const [currentImage, setCurrentImage] =
+        useState(0);
+
+    const [isHovering, setIsHovering] =
+        useState(false);
+
+    const [showSizeModal, setShowSizeModal] =
+        useState(false);
+
+    const [selectedSize, setSelectedSize] =
+        useState(null);
+
+    const [selectedColor, setSelectedColor] =
+        useState("");
+
+    const [addingToCart, setAddingToCart] =
+        useState(false);
+
+
+    // ==========================================
+    // IMAGE SLIDER RESET
+    // ==========================================
 
     useEffect(() => {
+
         if (currentImage >= images.length) {
             setCurrentImage(0);
         }
-    }, [currentImage, images.length]);
+
+    }, [
+        currentImage,
+        images.length,
+    ]);
+
+
+    // ==========================================
+    // AUTOMATIC IMAGE SLIDER ON HOVER
+    // ==========================================
 
     useEffect(() => {
-        if (!isHovering || images.length <= 1) {
+
+        if (
+            !isHovering ||
+            images.length <= 1
+        ) {
             return undefined;
         }
 
         const preloadNextImage = () => {
-            const nextIndex = (currentImage + 1) % images.length;
-            const nextUrl = images[nextIndex]?.url;
+
+            const nextIndex =
+                (currentImage + 1) % images.length;
+
+            const nextUrl =
+                images[nextIndex]?.url;
 
             if (!nextUrl) {
                 return;
             }
 
             const image = new Image();
+
             image.decoding = "async";
             image.src = nextUrl;
         };
@@ -162,194 +281,378 @@ const productColors = useMemo(() => {
         preloadNextImage();
 
         const interval = setInterval(() => {
+
             setCurrentImage((previous) =>
-                previous >= images.length - 1 ? 0 : previous + 1
+                previous >= images.length - 1
+                    ? 0
+                    : previous + 1
             );
+
         }, 1500);
 
         return () => clearInterval(interval);
-    }, [isHovering, currentImage, images]);
+
+    }, [
+        isHovering,
+        currentImage,
+        images,
+    ]);
+
+
+    // ==========================================
+    // HOVER HANDLERS
+    // ==========================================
 
     const handleMouseEnter = () => {
+
         if (images.length > 1) {
             setIsHovering(true);
         }
+
     };
 
     const handleMouseLeave = () => {
+
         setIsHovering(false);
+
         setCurrentImage(0);
+
     };
 
+
+    // ==========================================
+    // GET SELECTED PRODUCT IMAGE FOR ANIMATION
+    // ==========================================
+
+    const getAnimationImage = (colorName = "") => {
+
+        // Use the selected colour's own gallery
+        // when the product has colour variants.
+
+        if (colorName && Array.isArray(product?.colorVariants)) {
+
+            const selectedVariant =
+                product.colorVariants.find(
+                    (variant) =>
+                        String(variant?.name || "")
+                            .trim()
+                            .toLowerCase() ===
+                        String(colorName)
+                            .trim()
+                            .toLowerCase()
+                );
+
+            const variantImage =
+                selectedVariant?.images?.find(
+                    (image) => image?.url
+                )?.url;
+
+            if (variantImage) {
+                return variantImage;
+            }
+        }
+
+        return (
+            images[currentImage]?.url ||
+            images[0]?.url ||
+            product?.image ||
+            ""
+        );
+    };
+
+
+    // ==========================================
+    // 3D CART ANIMATION TRIGGER
+    // ==========================================
+
+    const playCartAnimation = (colorName = "") => {
+
+        try {
+
+            const sourceElement =
+                productCardRef.current?.querySelector(
+                    ".luxury-image-viewport"
+                ) ||
+                productCardRef.current?.querySelector(
+                    ".luxury-product-image"
+                );
+
+            animateProductToCart({
+                imageUrl: getAnimationImage(colorName),
+                sourceElement,
+            });
+
+        } catch (error) {
+
+            // Animation must never interrupt a
+            // successful cart API operation.
+
+            console.warn(
+                "Product animation error:",
+                error
+            );
+
+        }
+    };
+
+
+    // ==========================================
+    // CLOSE SIZE MODAL
+    // ==========================================
+
     const closeSizeModal = () => {
+
         if (addingToCart) {
             return;
         }
 
         setShowSizeModal(false);
+
+        setSelectedSize(null);
+
+        setSelectedColor("");
+
+    };
+
+
+    // ==========================================
+    // DIRECT ADD TO CART
+    // PRODUCTS WITHOUT SIZE / COLOUR OPTIONS
+    // ==========================================
+
+
+const handleAddToCart = async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (addingToCart) return;
+
+    if (!isAuthenticated) {
+        toast.error("Please login first");
+        return;
+    }
+
+    if (isOutOfStock) {
+        toast.error("Product is out of stock");
+        return;
+    }
+
+    if (hasSizes || hasColors) {
         setSelectedSize(null);
         setSelectedColor("");
-    };
+        setShowSizeModal(true);
+        return;
+    }
 
-    const handleAddToCart = async (e) => {
-        e.preventDefault();
-        e.stopPropagation();
+    try {
+        setAddingToCart(true);
 
-        if (addingToCart) {
+        // Add product first.
+        await addToCart(product._id, 1, null, null);
+
+        // Start animation immediately after successful addition.
+        playCartAnimation();
+
+        // Refresh cart without delaying the animation.
+        const { data } = await getCart();
+        dispatch(setCart(data.cart));
+
+        toast.success("Product added to cart");
+
+    } catch (error) {
+        console.error("Add to cart error:", error);
+
+        toast.error(
+            error.response?.data?.message ||
+            "Unable to add product"
+        );
+
+    } finally {
+        setAddingToCart(false);
+    }
+};
+
+
+    // ==========================================
+    // ADD TO CART AFTER SIZE / COLOUR SELECTION
+    // ==========================================
+
+ 
+const handleSizeAddToCart = async () => {
+    if (addingToCart) return;
+
+    const validSize =
+        selectedSize !== null &&
+        selectedSize !== undefined &&
+        selectedSize !== "";
+
+    if (hasSizes && !validSize) {
+        toast.error("Please select a size");
+        return;
+    }
+
+    if (hasColors && !selectedColor) {
+        toast.error("Please select a color");
+        return;
+    }
+
+    if (hasSizes) {
+        const selectedSizeData = productSizes.find(
+            (item) =>
+                String(item.size) === String(selectedSize)
+        );
+
+        if (!selectedSizeData) {
+            toast.error("Selected size is unavailable");
             return;
         }
 
-        if (!isAuthenticated) {
-            toast.error("Please login first");
+        if (Number(selectedSizeData.stock) <= 0) {
+            toast.error("Selected size is out of stock");
             return;
         }
+    }
 
-        if (isOutOfStock) {
-            toast.error("Product is out of stock");
-            return;
-        }
+    try {
+        setAddingToCart(true);
 
-        if (hasSizes || hasColors) {
-            setSelectedSize(null);
-            setSelectedColor("");
-            setShowSizeModal(true);
-            return;
-        }
+        await addToCart(
+            product._id,
+            1,
+            hasSizes ? selectedSize : null,
+            hasColors ? selectedColor : null
+        );
 
-        try {
-            setAddingToCart(true);
+        // Start the animation immediately.
+        playCartAnimation(
+            hasColors ? selectedColor : ""
+        );
 
-            await addToCart(product._id, 1, null, null);
+        // Refresh cart after successful addition.
+        const { data } = await getCart();
+        dispatch(setCart(data.cart));
 
-            const { data } = await getCart();
+        setShowSizeModal(false);
+        setSelectedSize(null);
+        setSelectedColor("");
 
-            dispatch(setCart(data.cart));
+        toast.success("Product added to cart");
 
-            toast.success("Product added to cart");
-        } catch (error) {
-            console.error("Add to cart error:", error);
+    } catch (error) {
+        console.error("Cart error:", error);
 
-            toast.error(
-                error.response?.data?.message ||
-                "Unable to add product"
-            );
-        } finally {
-            setAddingToCart(false);
-        }
-    };
+        toast.error(
+            error.response?.data?.message ||
+            "Unable to add product"
+        );
 
-    const handleSizeAddToCart = async () => {
-        if (addingToCart) {
-            return;
-        }
+    } finally {
+        setAddingToCart(false);
+    }
+};
 
-        if (hasSizes && !selectedSize) {
-            toast.error("Please select a size");
-            return;
-        }
 
-        if (hasColors && !selectedColor) {
-            toast.error("Please select a color");
-            return;
-        }
-
-        if (hasSizes) {
-            const selectedSizeData = productSizes.find(
-                (item) =>
-                    String(item.size) === String(selectedSize)
-            );
-
-            if (!selectedSizeData) {
-                toast.error("Selected size is unavailable");
-                return;
-            }
-
-            if (Number(selectedSizeData.stock) <= 0) {
-                toast.error("Selected size is out of stock");
-                return;
-            }
-        }
-
-        try {
-            setAddingToCart(true);
-
-            await addToCart(
-                product._id,
-                1,
-                hasSizes ? selectedSize : null,
-                hasColors ? selectedColor : null
-            );
-
-            const { data } = await getCart();
-
-            dispatch(setCart(data.cart));
-
-            setShowSizeModal(false);
-            setSelectedSize(null);
-            setSelectedColor("");
-
-            toast.success("Product added to cart");
-        } catch (error) {
-            console.error("Cart error:", error);
-
-            toast.error(
-                error.response?.data?.message ||
-                "Unable to add product"
-            );
-        } finally {
-            setAddingToCart(false);
-        }
-    };
+    // ==========================================
+    // WISHLIST HANDLER
+    // ==========================================
 
     const handleWishlist = async (e) => {
+
         e.preventDefault();
         e.stopPropagation();
 
         if (!isAuthenticated) {
+
             toast.error("Please login first");
+
             return;
         }
 
         try {
+
             if (isWishlisted) {
+
                 await removeWishlistItem(product._id);
-                toast.success("Removed from wishlist");
+
+                toast.success(
+                    "Removed from wishlist"
+                );
+
             } else {
+
                 await addToWishlist(product._id);
-                toast.success("Added to wishlist");
+
+                toast.success(
+                    "Added to wishlist"
+                );
+
             }
 
             const { data } = await getWishlist();
 
             dispatch(
-                setWishlist(data.wishlist?.products || [])
+                setWishlist(
+                    data.wishlist?.products || []
+                )
             );
+
         } catch (error) {
-            console.error("Wishlist update error:", error);
+
+            console.error(
+                "Wishlist update error:",
+                error
+            );
 
             toast.error(
                 error.response?.data?.message ||
                 "Wishlist update failed"
             );
+
         }
+
     };
 
-    const sliderPosition = currentImage * 100;
+
+    // ==========================================
+    // IMAGE SLIDER POSITION
+    // ==========================================
+
+    const sliderPosition =
+        currentImage * 100;
+
+
+    // ==========================================
+    // RENDER
+    // ==========================================
 
     return (
         <>
+
+            {/* ======================================
+                PRODUCT CARD
+            ====================================== */}
+
             <Link
+                ref={productCardRef}
                 to={`/products/${product.slug}`}
                 className="luxury-product-card"
                 onMouseEnter={handleMouseEnter}
                 onMouseLeave={handleMouseLeave}
             >
+
+                {/* Product image section */}
+
                 <div className="luxury-product-image">
+
                     <span className="luxury-product-index">
                         {String(
-                            product?.position || currentImage + 1
+                            product?.position ||
+                            currentImage + 1
                         ).padStart(2, "0")}
                     </span>
+
+
+                    {/* Discount */}
 
                     {discount > 0 && (
                         <span className="luxury-discount">
@@ -357,11 +660,17 @@ const productColors = useMemo(() => {
                         </span>
                     )}
 
+
+                    {/* Featured */}
+
                     {product.featured && (
                         <span className="luxury-featured">
                             BESTSELLER
                         </span>
                     )}
+
+
+                    {/* Wishlist */}
 
                     <button
                         type="button"
@@ -378,16 +687,24 @@ const productColors = useMemo(() => {
                         <FaHeart />
                     </button>
 
+
+                    {/* Product images */}
+
                     <div className="luxury-image-viewport">
+
                         {images.length > 0 ? (
+
                             <div
                                 className="luxury-image-track"
                                 style={{
                                     width: `${images.length * 100}%`,
+
                                     transform: `translateX(-${sliderPosition / images.length}%)`,
                                 }}
                             >
+
                                 {images.map((image, index) => (
+
                                     <div
                                         className="luxury-image-slide"
                                         key={
@@ -397,9 +714,11 @@ const productColors = useMemo(() => {
                                         }
                                         style={{
                                             flex: `0 0 ${100 / images.length}%`,
+
                                             width: `${100 / images.length}%`,
                                         }}
                                     >
+
                                         <img
                                             src={image.url}
                                             alt={`${product.name} ${index + 1}`}
@@ -409,19 +728,31 @@ const productColors = useMemo(() => {
                                                     : ""
                                             }
                                             loading={
-                                                index === 0 ? "eager" : "lazy"
+                                                index === 0
+                                                    ? "eager"
+                                                    : "lazy"
                                             }
                                             decoding="async"
                                         />
+
                                     </div>
+
                                 ))}
+
                             </div>
+
                         ) : (
+
                             <div className="luxury-no-image">
                                 <span>No Image</span>
                             </div>
+
                         )}
+
                     </div>
+
+
+                    {/* Sold out overlay */}
 
                     {isOutOfStock && (
                         <div className="luxury-stock-overlay">
@@ -429,9 +760,15 @@ const productColors = useMemo(() => {
                         </div>
                     )}
 
+
+                    {/* Image indicators */}
+
                     {images.length > 1 && (
+
                         <div className="luxury-image-indicators">
+
                             {images.map((image, index) => (
+
                                 <span
                                     key={
                                         image._id ||
@@ -440,40 +777,70 @@ const productColors = useMemo(() => {
                                         index
                                     }
                                     className={
-                                        currentImage === index ? "active" : ""
+                                        currentImage === index
+                                            ? "active"
+                                            : ""
                                     }
                                 />
+
                             ))}
+
                         </div>
+
                     )}
+
                 </div>
 
+
+                {/* ======================================
+                    PRODUCT INFORMATION
+                ====================================== */}
+
                 <div className="luxury-product-content">
+
+                    {/* Rating */}
+
                     <div className="luxury-rating">
+
                         <div className="luxury-stars">
+
                             <FaStar />
                             <FaStar />
                             <FaStar />
                             <FaStar />
                             <FaStar />
+
                         </div>
 
                         <span>
                             {product.averageRating
-                                ? Number(product.averageRating).toFixed(1)
+                                ? Number(
+                                    product.averageRating
+                                ).toFixed(1)
                                 : "4.8"}
                         </span>
+
                     </div>
+
+
+                    {/* Category */}
 
                     <span className="luxury-category">
                         {product.category?.name || "Collection"}
                     </span>
 
+
+                    {/* Name */}
+
                     <h3 className="luxury-product-name">
                         {product.name}
                     </h3>
 
+
+                    {/* Pricing */}
+
                     <div className="luxury-price">
+
                         <span className="luxury-current-price">
                             ₹{finalPrice.toFixed(0)}
                         </span>
@@ -483,27 +850,41 @@ const productColors = useMemo(() => {
                                 ₹{originalPrice.toFixed(0)}
                             </span>
                         )}
+
                     </div>
 
+
+                    {/* Stock and Add to Cart */}
+
                     <div className="luxury-product-bottom">
+
                         {!isOutOfStock ? (
+
                             <span className="luxury-stock in">
                                 In Stock
                             </span>
+
                         ) : (
+
                             <span className="luxury-stock out">
                                 Out of Stock
                             </span>
+
                         )}
+
 
                         <button
                             type="button"
                             className={`luxury-cart-button ${
                                 isOutOfStock ? "disabled" : ""
                             }`}
-                            disabled={isOutOfStock || addingToCart}
+                            disabled={
+                                isOutOfStock ||
+                                addingToCart
+                            }
                             onClick={handleAddToCart}
                         >
+
                             <FaShoppingBag />
 
                             <span>
@@ -513,217 +894,58 @@ const productColors = useMemo(() => {
                                         ? "Adding..."
                                         : "Add to Cart"}
                             </span>
+
                         </button>
+
                     </div>
+
                 </div>
+
             </Link>
 
+
+            {/* ======================================
+                QUICK ADD MODAL
+            ====================================== */}
+
             {showSizeModal && (
-                <div
-                    className="luxury-size-overlay"
-                    onClick={closeSizeModal}
-                >
-                    <div
-                        className="luxury-size-modal"
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        <button
-                            type="button"
-                            className="luxury-size-close"
-                            onClick={closeSizeModal}
-                            disabled={addingToCart}
-                        >
-                            <FaTimes />
-                        </button>
 
-                        <div className="luxury-size-heading">
-                            <span>COLLECTION / OPTIONS</span>
+                <ProductQuickAddModal
+                    product={product}
 
-                            <h2>
-                                {hasSizes && hasColors
-                                    ? "Choose Your Size & Color"
-                                    : hasSizes
-                                        ? "Choose Your Size"
-                                        : "Choose Your Color"}
-                            </h2>
+                    images={images}
 
-                            <p>
-                                Select your preferred options before
-                                adding this piece to your cart.
-                            </p>
-                        </div>
+                    productSizes={productSizes}
 
-                        <div className="luxury-size-preview">
-                            <div className="luxury-size-preview-image">
-                                {images[0]?.url && (
-                                    <img
-                                        src={images[0].url}
-                                        alt={product.name}
-                                        loading="lazy"
-                                        decoding="async"
-                                    />
-                                )}
-                            </div>
+                    productColors={productColors}
 
-                            <div className="luxury-size-preview-content">
-                                <span>
-                                    {product.category?.name || "Collection"}
-                                </span>
+                    hasSizes={hasSizes}
 
-                                <h4>{product.name}</h4>
+                    hasColors={hasColors}
 
-                                <strong>
-                                    ₹{finalPrice.toFixed(0)}
-                                </strong>
-                            </div>
-                        </div>
+                    finalPrice={finalPrice}
 
-                        {hasColors && (
-                            <div className="luxury-color-selection">
-                                <div className="luxury-size-selection-header">
-                                    <div>
-                                        <strong>Select Color</strong>
-                                        <span>Required</span>
-                                    </div>
+                    originalPrice={originalPrice}
 
-                                    {selectedColor && (
-                                        <small>
-                                            Selected: {selectedColor}
-                                        </small>
-                                    )}
-                                </div>
+                    discount={discount}
 
-                                <div className="luxury-size-options">
-                                    {productColors.map((color) => (
-                                        <button
-                                            key={color.name}
-                                            type="button"
-                                            disabled={addingToCart}
-                                            className={`luxury-size-option ${
-                                                selectedColor === color.name
-                                                    ? "selected"
-                                                    : ""
-                                            }`}
-                                            onClick={() =>
-                                                setSelectedColor(color.name)
-                                            }
-                                        >
-                                            <span
-                                                style={{
-                                                    display: "inline-block",
-                                                    width: "14px",
-                                                    height: "14px",
-                                                    borderRadius: "50%",
-                                                    backgroundColor: color.hex,
-                                                    border: "1px solid #ccc",
-                                                    marginRight: "8px",
-                                                    verticalAlign: "middle",
-                                                }}
-                                            />
+                    selectedSize={selectedSize}
 
-                                            {color.name}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-                        )}
+                    selectedColor={selectedColor}
 
-                        {hasSizes && (
-                            <>
-                                <div className="luxury-size-selection-header">
-                                    <div>
-                                        <strong>Select Size</strong>
-                                        <span>Required</span>
-                                    </div>
+                    setSelectedSize={setSelectedSize}
 
-                                    {selectedSize && (
-                                        <small>
-                                            Selected: {selectedSize}
-                                        </small>
-                                    )}
-                                </div>
+                    setSelectedColor={setSelectedColor}
 
-                                <div className="luxury-size-options">
-                                    {productSizes.map((item, index) => {
-                                        const size = item.size;
-                                        const stock = Number(item.stock || 0);
-                                        const available = stock > 0;
+                    addingToCart={addingToCart}
 
-                                        const selected =
-                                            String(selectedSize) ===
-                                            String(size);
+                    onClose={closeSizeModal}
 
-                                        return (
-                                            <button
-                                                key={`${size}-${index}`}
-                                                type="button"
-                                                disabled={
-                                                    !available || addingToCart
-                                                }
-                                                className={`
-                                                    luxury-size-option
-                                                    ${selected ? "selected" : ""}
-                                                    ${!available ? "unavailable" : ""}
-                                                `}
-                                                onClick={() => {
-                                                    if (available) {
-                                                        setSelectedSize(size);
-                                                    }
-                                                }}
-                                            >
-                                                <span>{size}</span>
+                    onAddToCart={handleSizeAddToCart}
+                />
 
-                                                {!available && (
-                                                    <small>Sold Out</small>
-                                                )}
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-
-                                {selectedSize && (
-                                    <div className="luxury-selected-size">
-                                        <span>Selected Size</span>
-                                        <strong>{selectedSize}</strong>
-                                    </div>
-                                )}
-                            </>
-                        )}
-
-                        <button
-                            type="button"
-                            className="luxury-size-add"
-                            disabled={
-                                (hasSizes && !selectedSize) ||
-                                (hasColors && !selectedColor) ||
-                                addingToCart
-                            }
-                            onClick={handleSizeAddToCart}
-                        >
-                            <FaShoppingBag />
-
-                            <span>
-                                {addingToCart
-                                    ? "Adding..."
-                                    : hasSizes && !selectedSize
-                                        ? "Select a Size"
-                                        : hasColors && !selectedColor
-                                            ? "Select a Color"
-                                            : "Add to Cart"}
-                            </span>
-                        </button>
-
-                        <button
-                            type="button"
-                            className="luxury-size-continue"
-                            onClick={closeSizeModal}
-                            disabled={addingToCart}
-                        >
-                            Continue Shopping
-                        </button>
-                    </div>
-                </div>
             )}
+
         </>
     );
 }

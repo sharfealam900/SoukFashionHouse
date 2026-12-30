@@ -1,51 +1,121 @@
-import React, { useState } from "react";
+
+import React, { useState, useRef } from "react";
 import { Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { toast } from "react-hot-toast";
 
 import Navbar from "../Components/Navbar";
 import Footer from "../Components/Footer";
+import SEO from "../Components/SEO";
 
 import {
   removeWishlistItem,
   getWishlist,
 } from "../features/wishlist/wishlistApi";
 
-import { setWishlist } from "../features/wishlist/wishlistSlice";
+import {
+  setWishlist,
+} from "../features/wishlist/wishlistSlice";
 
 import {
   addToCart,
   getCart,
 } from "../features/cart/cartApi";
 
-import { setCart } from "../features/cart/cartSlice";
-import SEO from "../Components/SEO";
+import {
+  setCart,
+} from "../features/cart/cartSlice";
+
+// 3D product fly-to-cart animation
+import {
+  animateProductToCart,
+} from "../utils/animateProductToCart";
+
 
 export default function Wishlist() {
   const dispatch = useDispatch();
 
-  const { wishlist } = useSelector(
+  const { wishlist = [] } = useSelector(
     (state) => state.wishlist
   );
 
   // Selected product for size modal
-  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [selectedProduct, setSelectedProduct] =
+    useState(null);
 
   // Selected size
-  const [selectedSize, setSelectedSize] = useState(null);
+  const [selectedSize, setSelectedSize] =
+    useState(null);
 
   // Loading state
-  const [movingToCart, setMovingToCart] = useState(false);
+  const [movingToCart, setMovingToCart] =
+    useState(false);
+
+  // Stores the actual wishlist product image
+  // that should fly toward the navbar cart.
+  const sourceImageRef = useRef(null);
+
+
+  // ------------------------------------------
+  // Product image helper
+  // ------------------------------------------
+
+  const getProductImage = (product) => {
+    return (
+      product?.images?.find((image) => image?.url)?.url ||
+      product?.image ||
+      ""
+    );
+  };
+
+
+  // ------------------------------------------
+  // Play 3D cart animation
+  // ------------------------------------------
+
+  const playCartAnimation = (product) => {
+    try {
+      animateProductToCart({
+        imageUrl: getProductImage(product),
+        sourceElement: sourceImageRef.current,
+      });
+    } catch (error) {
+      // Animation should never interrupt
+      // a successfully completed cart action.
+      console.warn(
+        "Cart animation could not play:",
+        error
+      );
+    } finally {
+      sourceImageRef.current = null;
+    }
+  };
+
+
+  // ------------------------------------------
+  // Refresh wishlist after removal
+  // ------------------------------------------
+
+  const refreshWishlist = async () => {
+    const wishlistResponse = await getWishlist();
+
+    dispatch(
+      setWishlist(
+        wishlistResponse.data.wishlist?.products || []
+      )
+    );
+  };
+
+
+  // ------------------------------------------
+  // Remove from wishlist
+  // ------------------------------------------
 
   const handleRemove = async (productId) => {
     try {
       await removeWishlistItem(productId);
 
-      const { data } = await getWishlist();
-
-      dispatch(
-        setWishlist(data.wishlist?.products || [])
-      );
+      await refreshWishlist();
 
       toast.success("Removed from wishlist");
     } catch (error) {
@@ -56,44 +126,58 @@ export default function Wishlist() {
     }
   };
 
+
   // ------------------------------------------
   // Move to Cart
   // ------------------------------------------
-  const handleMoveToCart = async (product) => {
-    try {
-      /*
-       * If product has sizes,
-       * open size selection modal.
-       */
-      if (product.sizes && product.sizes.length > 0) {
-        setSelectedProduct(product);
-        setSelectedSize(null);
-        return;
-      }
 
-      /*
-       * Product has no sizes.
-       * Add directly to cart.
-       */
+  const handleMoveToCart = async (
+    product,
+    sourceElement = null
+  ) => {
+
+    // Remember the image that was clicked.
+    // It remains available when the size modal opens.
+    sourceImageRef.current = sourceElement;
+
+    /*
+     * Products with sizes open the selection modal.
+     */
+    if (
+      product.sizes &&
+      product.sizes.length > 0
+    ) {
+      setSelectedProduct(product);
+      setSelectedSize(null);
+      return;
+    }
+
+    /*
+     * Products without sizes are added directly.
+     */
+    try {
       setMovingToCart(true);
 
+      // Add product to cart.
       await addToCart(product._id, 1);
 
+      // Product flies into the navbar shopping bag.
+      // This only happens after addToCart succeeds.
+      playCartAnimation(product);
+
+      // Refresh cart from backend.
       const cartResponse = await getCart();
 
       dispatch(
         setCart(cartResponse.data.cart)
       );
 
+      /*
+       * Remove from wishlist after successful addition.
+       */
       await removeWishlistItem(product._id);
 
-      const wishlistResponse = await getWishlist();
-
-      dispatch(
-        setWishlist(
-          wishlistResponse.data.wishlist?.products || []
-        )
-      );
+      await refreshWishlist();
 
       toast.success("Moved to cart");
     } catch (error) {
@@ -106,11 +190,19 @@ export default function Wishlist() {
     }
   };
 
+
   // ------------------------------------------
   // Confirm size and move to cart
   // ------------------------------------------
+
   const handleAddSelectedSizeToCart = async () => {
-    if (!selectedProduct || !selectedSize) {
+
+    const validSize =
+      selectedSize !== null &&
+      selectedSize !== undefined &&
+      selectedSize !== "";
+
+    if (!selectedProduct || !validSize) {
       toast.error("Please select a size");
       return;
     }
@@ -118,12 +210,17 @@ export default function Wishlist() {
     try {
       setMovingToCart(true);
 
+      // Add selected product and size.
       await addToCart(
         selectedProduct._id,
         1,
         selectedSize
       );
 
+      // Animate the selected product image.
+      playCartAnimation(selectedProduct);
+
+      // Refresh cart.
       const cartResponse = await getCart();
 
       dispatch(
@@ -132,21 +229,15 @@ export default function Wishlist() {
 
       /*
        * Remove from wishlist only after
-       * successfully adding to cart.
+       * successful cart addition.
        */
       await removeWishlistItem(
         selectedProduct._id
       );
 
-      const wishlistResponse = await getWishlist();
+      await refreshWishlist();
 
-      dispatch(
-        setWishlist(
-          wishlistResponse.data.wishlist?.products || []
-        )
-      );
-
-      // Close modal
+      // Close modal.
       setSelectedProduct(null);
       setSelectedSize(null);
 
@@ -161,23 +252,27 @@ export default function Wishlist() {
     }
   };
 
+
   // ------------------------------------------
   // Close modal
   // ------------------------------------------
+
   const closeSizeModal = () => {
     if (movingToCart) return;
 
     setSelectedProduct(null);
     setSelectedSize(null);
+    sourceImageRef.current = null;
   };
+
 
   return (
     <>
-
       <SEO
         title="Wishlist | Souk Fashion House"
         noIndex
       />
+
       <Navbar />
 
       <section className="container py-5">
@@ -187,6 +282,7 @@ export default function Wishlist() {
         </h2>
 
         {wishlist.length === 0 ? (
+
           <div className="text-center py-5">
 
             <h4>Your wishlist is empty</h4>
@@ -204,34 +300,36 @@ export default function Wishlist() {
             </Link>
 
           </div>
+
         ) : (
+
           <div className="row">
 
             {wishlist.map((product) => {
+
               const discount = Number(
                 product.discount || 0
               );
 
-              const finalPrice =
-                product.price -
-                (product.price * discount) / 100;
+              const originalPrice = Number(
+                product.price || 0
+              );
 
-              /*
-               * Check if product has sizes
-               */
+              const finalPrice =
+                originalPrice -
+                (originalPrice * discount) / 100;
+
+              // Check whether product has sizes.
               const hasSizes =
-                product.sizes &&
+                Array.isArray(product.sizes) &&
                 product.sizes.length > 0;
 
-              /*
-               * Check if at least one size
-               * is available.
-               */
+              // Check size or general stock.
               const hasAvailableSize = hasSizes
                 ? product.sizes.some(
-                  (item) =>
-                    Number(item.stock || 0) > 0
-                )
+                    (item) =>
+                      Number(item.stock || 0) > 0
+                  )
                 : Number(product.stock || 0) > 0;
 
               return (
@@ -252,19 +350,22 @@ export default function Wishlist() {
                   >
 
                     {/* Product Image */}
+
                     <div
                       style={{
                         position: "relative",
                         overflow: "hidden",
                       }}
                     >
+
                       <img
+                        data-wishlist-product-image="true"
                         src={
-                          product.images?.length
-                            ? product.images[0].url
-                            : "https://via.placeholder.com/500"
+                          getProductImage(product) ||
+                          "https://via.placeholder.com/500"
                         }
                         alt={product.name}
+                        loading="lazy"
                         style={{
                           width: "100%",
                           height: "330px",
@@ -274,6 +375,7 @@ export default function Wishlist() {
                       />
 
                       {/* Discount Badge */}
+
                       {discount > 0 && (
                         <span
                           style={{
@@ -282,8 +384,7 @@ export default function Wishlist() {
                             left: "12px",
                             background: "#dc3545",
                             color: "#fff",
-                            padding:
-                              "5px 9px",
+                            padding: "5px 9px",
                             borderRadius: "5px",
                             fontSize: "12px",
                             fontWeight: "600",
@@ -295,7 +396,9 @@ export default function Wishlist() {
 
                     </div>
 
+
                     {/* Product Content */}
+
                     <div
                       className="product-content"
                       style={{
@@ -306,10 +409,8 @@ export default function Wishlist() {
                       <small
                         className="text-muted"
                         style={{
-                          textTransform:
-                            "uppercase",
-                          letterSpacing:
-                            "0.5px",
+                          textTransform: "uppercase",
+                          letterSpacing: "0.5px",
                         }}
                       >
                         {product.category?.name}
@@ -324,7 +425,9 @@ export default function Wishlist() {
                         {product.name}
                       </h5>
 
+
                       {/* Price */}
+
                       <div className="mb-3">
 
                         <h6
@@ -338,23 +441,41 @@ export default function Wishlist() {
                         </h6>
 
                         {discount > 0 && (
-                          <small className="text-muted text-decoration-line-through">
-                            ₹{product.price}
+                          <small
+                            className="text-muted text-decoration-line-through"
+                          >
+                            ₹{originalPrice}
                           </small>
                         )}
 
                       </div>
 
+
                       {/* Move To Cart */}
+
                       <button
+                        type="button"
                         className="btn btn-dark w-100"
                         disabled={
                           !hasAvailableSize ||
                           movingToCart
                         }
-                        onClick={() =>
-                          handleMoveToCart(product)
-                        }
+                        onClick={(event) => {
+
+                          // Find the exact image belonging
+                          // to this wishlist product card.
+                          const sourceImage =
+                            event.currentTarget
+                              .closest(".product-card")
+                              ?.querySelector(
+                                "[data-wishlist-product-image='true']"
+                              );
+
+                          handleMoveToCart(
+                            product,
+                            sourceImage
+                          );
+                        }}
                         style={{
                           borderRadius: "7px",
                           padding: "10px",
@@ -368,13 +489,14 @@ export default function Wishlist() {
                             : "Move to Cart"}
                       </button>
 
+
                       {/* Remove */}
+
                       <button
+                        type="button"
                         className="btn btn-outline-danger w-100 mt-2"
                         onClick={() =>
-                          handleRemove(
-                            product._id
-                          )
+                          handleRemove(product._id)
                         }
                         style={{
                           borderRadius: "7px",
@@ -387,6 +509,7 @@ export default function Wishlist() {
                     </div>
 
                   </div>
+
                 </div>
               );
             })}
@@ -398,18 +521,19 @@ export default function Wishlist() {
 
       <Footer />
 
+
       {/* ======================================
           SIZE SELECTION MODAL
       ====================================== */}
 
       {selectedProduct && (
+
         <div
           onClick={closeSizeModal}
           style={{
             position: "fixed",
             inset: 0,
-            background:
-              "rgba(0, 0, 0, 0.55)",
+            background: "rgba(0, 0, 0, 0.55)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -419,12 +543,14 @@ export default function Wishlist() {
         >
 
           <div
-            onClick={(e) =>
-              e.stopPropagation()
+            onClick={(event) =>
+              event.stopPropagation()
             }
             style={{
               width: "100%",
               maxWidth: "450px",
+              maxHeight: "90vh",
+              overflowY: "auto",
               background: "#fff",
               borderRadius: "16px",
               padding: "25px",
@@ -434,17 +560,18 @@ export default function Wishlist() {
           >
 
             {/* Modal Header */}
+
             <div
               style={{
                 display: "flex",
                 alignItems: "center",
-                justifyContent:
-                  "space-between",
+                justifyContent: "space-between",
                 marginBottom: "20px",
               }}
             >
 
               <div>
+
                 <h4
                   style={{
                     margin: 0,
@@ -454,17 +581,17 @@ export default function Wishlist() {
                   Select Size
                 </h4>
 
-                <small
-                  className="text-muted"
-                >
+                <small className="text-muted">
                   Choose your preferred size
                 </small>
+
               </div>
 
               <button
                 type="button"
                 onClick={closeSizeModal}
                 disabled={movingToCart}
+                aria-label="Close size selection"
                 style={{
                   border: "none",
                   background: "transparent",
@@ -479,7 +606,9 @@ export default function Wishlist() {
 
             </div>
 
+
             {/* Product Information */}
+
             <div
               style={{
                 display: "flex",
@@ -494,9 +623,8 @@ export default function Wishlist() {
 
               <img
                 src={
-                  selectedProduct.images?.length
-                    ? selectedProduct.images[0].url
-                    : "https://via.placeholder.com/80"
+                  getProductImage(selectedProduct) ||
+                  "https://via.placeholder.com/80"
                 }
                 alt={selectedProduct.name}
                 style={{
@@ -525,17 +653,11 @@ export default function Wishlist() {
                 >
                   ₹
                   {(
-                    Number(
-                      selectedProduct.price || 0
-                    ) -
-                    (Number(
-                      selectedProduct.price || 0
-                    ) *
-                      Number(
-                        selectedProduct.discount ||
-                        0
-                      )) /
-                    100
+                    Number(selectedProduct.price || 0) -
+                    (
+                      Number(selectedProduct.price || 0) *
+                      Number(selectedProduct.discount || 0)
+                    ) / 100
                   ).toFixed(0)}
                 </div>
 
@@ -543,7 +665,9 @@ export default function Wishlist() {
 
             </div>
 
+
             {/* Size Selection */}
+
             <div>
 
               <label
@@ -566,29 +690,24 @@ export default function Wishlist() {
 
                 {selectedProduct.sizes.map(
                   (item, index) => {
-                    const stock = Number(
-                      item.stock || 0
-                    );
 
                     const available =
-                      stock > 0;
+                      Number(item.stock || 0) > 0;
 
                     const selected =
-                      selectedSize ===
-                      item.size;
+                      String(selectedSize) ===
+                      String(item.size);
 
                     return (
                       <button
                         key={`${item.size}-${index}`}
                         type="button"
                         disabled={
-                          !available ||
-                          movingToCart
+                          !available || movingToCart
                         }
+                        aria-pressed={selected}
                         onClick={() =>
-                          setSelectedSize(
-                            item.size
-                          )
+                          setSelectedSize(item.size)
                         }
                         style={{
                           position: "relative",
@@ -597,12 +716,12 @@ export default function Wishlist() {
                           padding: "0 14px",
                           borderRadius: "8px",
                           border: selected
-                            ? "2px solid #212529"
+                            ? "2px solid #26382e"
                             : "1px solid #ced4da",
                           background: !available
                             ? "#f1f1f1"
                             : selected
-                              ? "#212529"
+                              ? "#26382e"
                               : "#fff",
                           color: !available
                             ? "#999"
@@ -613,34 +732,30 @@ export default function Wishlist() {
                           cursor: available
                             ? "pointer"
                             : "not-allowed",
-                          textDecoration:
-                            !available
-                              ? "line-through"
-                              : "none",
-                          opacity: !available
-                            ? 0.7
-                            : 1,
+                          textDecoration: !available
+                            ? "line-through"
+                            : "none",
+                          opacity: !available ? 0.7 : 1,
                         }}
                       >
+
                         {item.size}
 
-                        {/* Cross for unavailable */}
                         {!available && (
                           <span
                             style={{
-                              position:
-                                "absolute",
+                              position: "absolute",
                               top: "50%",
                               left: "50%",
                               width: "70%",
                               height: "1px",
-                              background:
-                                "#dc3545",
+                              background: "#dc3545",
                               transform:
                                 "translate(-50%, -50%) rotate(-45deg)",
                             }}
                           />
                         )}
+
                       </button>
                     );
                   }
@@ -650,25 +765,29 @@ export default function Wishlist() {
 
             </div>
 
-            {/* Selected Size */}
-            {selectedSize && (
-              <div
-                style={{
-                  marginTop: "18px",
-                  padding: "10px 12px",
-                  background: "#f8f9fa",
-                  borderRadius: "7px",
-                  fontSize: "14px",
-                }}
-              >
-                Selected Size:{" "}
-                <strong>
-                  {selectedSize}
-                </strong>
-              </div>
-            )}
 
-            {/* Buttons */}
+            {/* Selected Size */}
+
+            {selectedSize !== null &&
+              selectedSize !== undefined &&
+              selectedSize !== "" && (
+                <div
+                  style={{
+                    marginTop: "18px",
+                    padding: "10px 12px",
+                    background: "#f8f9fa",
+                    borderRadius: "7px",
+                    fontSize: "14px",
+                  }}
+                >
+                  Selected Size:{" "}
+                  <strong>{selectedSize}</strong>
+                </div>
+              )}
+
+
+            {/* Modal Buttons */}
+
             <div
               style={{
                 display: "flex",
@@ -694,11 +813,11 @@ export default function Wishlist() {
               <button
                 type="button"
                 className="btn btn-dark"
-                onClick={
-                  handleAddSelectedSizeToCart
-                }
+                onClick={handleAddSelectedSizeToCart}
                 disabled={
-                  !selectedSize ||
+                  selectedSize === null ||
+                  selectedSize === undefined ||
+                  selectedSize === "" ||
                   movingToCart
                 }
                 style={{
