@@ -1,15 +1,68 @@
+
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { Provider } from "react-redux";
 import { HelmetProvider } from "react-helmet-async";
-import { Toaster } from "react-hot-toast";
+import { Toaster, toast, resolveValue } from "react-hot-toast";
 
 import App from "./App.jsx";
 import { store } from "./store/store";
 
 import "./index.css";
+import "./styles/toast.css";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "bootstrap/dist/js/bootstrap.bundle.min.js";
+
+function CustomToast({ t }) {
+  const labels = {
+    success: "Successfully completed",
+    error: "Something went wrong",
+    loading: "Please wait",
+    blank: "Notification",
+    custom: "Notification",
+  };
+
+  const status = labels[t.type] || "Notification";
+
+  return (
+    <div
+      className={`souk-toast-card souk-toast-${t.type}`}
+      data-visible={t.visible}
+      role={t.ariaProps.role}
+      aria-live={t.ariaProps["aria-live"]}
+    >
+      <div className="souk-toast-accent" />
+
+      <div className="souk-toast-icon-wrap">
+        {t.type === "loading" ? (
+          <span className="souk-toast-spinner" />
+        ) : t.type === "error" ? (
+          <span className="souk-toast-icon">!</span>
+        ) : t.type === "success" ? (
+          <span className="souk-toast-icon">✓</span>
+        ) : (
+          <span className="souk-toast-icon">i</span>
+        )}
+      </div>
+
+      <div className="souk-toast-content">
+        <span className="souk-toast-label">{status}</span>
+        <div className="souk-toast-message">
+          {resolveValue(t.message, t)}
+        </div>
+      </div>
+
+      <button
+        type="button"
+        className="souk-toast-close"
+        onClick={() => toast.dismiss(t.id)}
+        aria-label="Dismiss notification"
+      >
+        ×
+      </button>
+    </div>
+  );
+}
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
@@ -20,46 +73,25 @@ createRoot(document.getElementById("root")).render(
           reverseOrder={false}
           gutter={12}
           containerStyle={{
-            top: 90,
-            right: 24,
+            top: 88,
+            right: 20,
             zIndex: 999999,
           }}
           toastOptions={{
             duration: 3500,
-            className: "souk-toast",
-
-            style: {
-              minWidth: "320px",
-              maxWidth: "390px",
-              padding: "15px 18px",
-              borderRadius: "16px",
-              background: "rgba(255, 255, 255, 0.97)",
-              color: "#171717",
-              border: "1px solid rgba(212, 175, 55, 0.28)",
-              boxShadow:
-                "0 15px 45px rgba(0, 0, 0, 0.14), 0 4px 15px rgba(0, 0, 0, 0.06)",
-              backdropFilter: "blur(18px)",
-              WebkitBackdropFilter: "blur(18px)",
-              fontSize: "14px",
-              fontWeight: "500",
-              zIndex: 999999,
-            },
-
             success: {
-              iconTheme: {
-                primary: "#198754",
-                secondary: "#ffffff",
-              },
+              duration: 3200,
             },
-
             error: {
-              iconTheme: {
-                primary: "#dc3545",
-                secondary: "#ffffff",
-              },
+              duration: 4500,
+            },
+            loading: {
+              duration: Infinity,
             },
           }}
-        />
+        >
+          {(t) => <CustomToast t={t} />}
+        </Toaster>
 
         <App />
       </Provider>
