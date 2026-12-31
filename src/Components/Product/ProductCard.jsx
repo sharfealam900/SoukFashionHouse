@@ -42,7 +42,7 @@ import { setWishlist } from "../../features/wishlist/wishlistSlice";
 
 export default function ProductCard({
     product,
-    mobileAnimationDuration = 1550,
+    mobileAnimationDuration = 9600,
 }) {
 
     const dispatch = useDispatch();

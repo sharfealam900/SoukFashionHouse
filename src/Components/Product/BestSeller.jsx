@@ -55,9 +55,97 @@ export default function BestSeller() {
     return (
         <section className="best-seller-section">
 
-            <div className="container best-seller-container">
+            <style>{`
+                .best-seller-slider {
+                    position: relative;
+                    overflow: hidden;
+                    padding: 12px 0 22px;
+                }
 
-                {/* SECTION INTRO */}
+                .best-seller-swiper {
+                    width: 100%;
+                    overflow: visible;
+                    padding: 8px 0 16px;
+                }
+
+                .best-seller-swiper .swiper-wrapper {
+                    align-items: stretch;
+                    transition-timing-function: cubic-bezier(.22, .61, .36, 1);
+                }
+
+                .best-seller-swiper .swiper-slide {
+                    height: auto;
+                    opacity: 1 !important;
+                    filter: none !important;
+                    transform: scale(.96);
+                    transform-origin: center center;
+                    transition:
+                        transform 550ms cubic-bezier(.22, .61, .36, 1);
+                    will-change: transform;
+                }
+
+                .best-seller-swiper .swiper-slide-active {
+                    transform: scale(1.035);
+                    opacity: 1 !important;
+                    z-index: 2;
+                }
+
+                .best-seller-swiper .swiper-slide > * {
+                    height: 100%;
+                }
+
+                .best-seller-swiper .new-arrival-product {
+                    width: 100%;
+                    height: 100%;
+                    opacity: 1;
+                    filter: none;
+                }
+
+                .best-seller-swiper .new-arrival-product img {
+                    opacity: 1 !important;
+                    filter: none !important;
+                }
+
+                @media (max-width: 767px) {
+                    .best-seller-slider {
+                        margin: 0 -4px;
+                        padding: 14px 0 24px;
+                    }
+
+                    .best-seller-swiper {
+                        overflow: visible;
+                        padding: 10px 0 18px;
+                    }
+
+                    .best-seller-swiper .swiper-slide {
+                        transform: scale(.91);
+                        opacity: 1 !important;
+                    }
+
+                    .best-seller-swiper .swiper-slide-active {
+                        transform: scale(1.035);
+                        opacity: 1 !important;
+                    }
+
+                    .best-seller-swiper .swiper-slide-prev,
+                    .best-seller-swiper .swiper-slide-next {
+                        transform: scale(.94);
+                        opacity: 1 !important;
+                    }
+
+                    .best-seller-slider .best-seller-arrow {
+                        display: none !important;
+                    }
+                }
+
+                @media (prefers-reduced-motion: reduce) {
+                    .best-seller-swiper .swiper-slide {
+                        transition: none;
+                    }
+                }
+            `}</style>
+
+            <div className="container best-seller-container">
 
                 <div className="best-seller-intro">
 
@@ -97,8 +185,6 @@ export default function BestSeller() {
                     </div>
 
                 </div>
-
-                {/* BENEFITS */}
 
                 <div className="best-seller-benefits">
 
@@ -147,14 +233,10 @@ export default function BestSeller() {
 
                 </div>
 
-                {/* PRODUCTS */}
-
                 {products.length > 0 && (
                     <div className="best-seller-products">
 
                         <div className="best-seller-slider">
-
-                            {/* PREVIOUS BUTTON */}
 
                             <button
                                 ref={prevRef}
@@ -165,22 +247,27 @@ export default function BestSeller() {
                                 <span>←</span>
                             </button>
 
-                            {/* PRODUCT SLIDER */}
-
                             <Swiper
                                 modules={[Navigation]}
                                 className="best-seller-swiper"
-                                speed={650}
+                                speed={700}
                                 slidesPerGroup={1}
                                 loop={products.length > 5}
+                                centeredSlides={true}
                                 grabCursor={true}
+                                watchSlidesProgress={true}
+                                threshold={5}
+                                touchRatio={1}
+                                resistanceRatio={0.85}
+                                longSwipesRatio={0.25}
                                 navigation={{
                                     prevEl: prevRef.current,
                                     nextEl: nextRef.current,
                                 }}
                                 onSwiper={(swiper) => {
-                                    setTimeout(() => {
+                                    requestAnimationFrame(() => {
                                         if (
+                                            swiper.destroyed ||
                                             !swiper.navigation ||
                                             !prevRef.current ||
                                             !nextRef.current
@@ -197,68 +284,83 @@ export default function BestSeller() {
                                         swiper.navigation.destroy();
                                         swiper.navigation.init();
                                         swiper.navigation.update();
-
-                                    }, 100);
+                                    });
                                 }}
                                 breakpoints={{
                                     0: {
-                                        slidesPerView: 1.12,
-                                        spaceBetween: 12,
+                                        slidesPerView: 1.22,
+                                        spaceBetween: 10,
+                                        centeredSlides: true,
                                     },
                                     360: {
-                                        slidesPerView: 1.28,
-                                        spaceBetween: 13,
+                                        slidesPerView: 1.32,
+                                        spaceBetween: 12,
+                                        centeredSlides: true,
                                     },
                                     390: {
-                                        slidesPerView: 1.35,
-                                        spaceBetween: 14,
+                                        slidesPerView: 1.38,
+                                        spaceBetween: 13,
+                                        centeredSlides: true,
                                     },
                                     430: {
                                         slidesPerView: 1.48,
                                         spaceBetween: 14,
+                                        centeredSlides: true,
                                     },
                                     480: {
                                         slidesPerView: 1.65,
                                         spaceBetween: 16,
+                                        centeredSlides: true,
                                     },
                                     576: {
                                         slidesPerView: 2.1,
                                         spaceBetween: 17,
+                                        centeredSlides: false,
                                     },
                                     768: {
                                         slidesPerView: 3,
                                         spaceBetween: 20,
+                                        centeredSlides: false,
                                     },
                                     992: {
                                         slidesPerView: 4,
                                         spaceBetween: 22,
+                                        centeredSlides: false,
                                     },
                                     1200: {
                                         slidesPerView: 4,
                                         spaceBetween: 24,
+                                        centeredSlides: false,
                                     },
                                     1600: {
                                         slidesPerView: 5,
                                         spaceBetween: 24,
+                                        centeredSlides: false,
                                     },
                                 }}
                             >
 
-                                {products.map((product) => (
+                                {products.map((product, index) => (
                                     <SwiperSlide key={product._id}>
 
-                                        <ProductCard
-                                            product={product}
-                                            showWishlistButton={true}
-                                            mobileAnimationDuration={4400}
-                                        />
+                                        <div className="new-arrival-product">
+
+                                            <span className="new-arrival-number">
+                                                {String(index + 1).padStart(2, "0")}
+                                            </span>
+
+                                            <ProductCard
+                                                product={product}
+                                                showWishlistButton={true}
+                                                mobileAnimationDuration={5400}
+                                            />
+
+                                        </div>
 
                                     </SwiperSlide>
                                 ))}
 
                             </Swiper>
-
-                            {/* NEXT BUTTON */}
 
                             <button
                                 ref={nextRef}
@@ -270,8 +372,6 @@ export default function BestSeller() {
                             </button>
 
                         </div>
-
-                        {/* SECTION FOOTER */}
 
                         <div className="best-seller-footer">
 

@@ -2,18 +2,15 @@
 export function animateProductToCart({
     imageUrl,
     sourceElement,
-    mobileDuration = 2400,
+    mobileDuration = 3600,
 }) {
-    if (typeof window === "undefined" || !document.body) {
-        return;
-    }
+    if (typeof window === "undefined" || !document.body) return;
 
-    // Find the currently visible navbar cart icon.
-    const cartTargets = Array.from(
+    const targets = Array.from(
         document.querySelectorAll('[data-cart-target="true"]')
     );
 
-    const target = cartTargets.find((element) => {
+    const target = targets.find((element) => {
         const rect = element.getBoundingClientRect();
         const style = window.getComputedStyle(element);
 
@@ -26,125 +23,83 @@ export function animateProductToCart({
         );
     });
 
-    if (!target) return;
+    if (!target) {
+        console.warn("Visible cart animation target not found");
+        return;
+    }
 
-    const reducedMotion = window.matchMedia?.(
-        "(prefers-reduced-motion: reduce)"
-    ).matches;
+    const icon = target.querySelector("svg");
 
-    const isMobile = window.matchMedia(
-        "(max-width: 767px)"
-    ).matches;
+    if (!icon) {
+        console.warn("Cart SVG icon not found");
+        return;
+    }
 
-    // Cart feedback.
+    if (!imageUrl || !sourceElement) return;
+
+    const sourceRect = sourceElement.getBoundingClientRect();
+    const iconRect = icon.getBoundingClientRect();
+
+    if (!sourceRect.width || !sourceRect.height || !iconRect.width || !iconRect.height) {
+        return;
+    }
+
+    const isMobile = window.matchMedia("(max-width: 767px)").matches;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
     const animateCart = () => {
-        const icon = target.querySelector("svg");
-        const badge = target.querySelector(
-            ".icon-count, .mobile-count"
+        const badge = target.querySelector(".icon-count");
+
+        icon.animate(
+            [
+                { transform: "scale(1) rotate(0deg)" },
+                { transform: "scale(1.3) translateY(-5px) rotate(-8deg)" },
+                { transform: "scale(.9) translateY(2px) rotate(5deg)" },
+                { transform: "scale(1.12) translateY(-2px) rotate(-3deg)" },
+                { transform: "scale(1) rotate(0deg)" },
+            ],
+            {
+                duration: 750,
+                easing: "cubic-bezier(.2,.8,.2,1)",
+            }
         );
 
-        const feedbackDuration = isMobile ? 900 : 750;
-
-        if (icon?.animate) {
-            icon.animate(
-                [
-                    { transform: "translateY(0) scale(1) rotate(0)" },
-                    { transform: "translateY(-5px) scale(1.12) rotate(-7deg)" },
-                    { transform: "translateY(2px) scale(.97) rotate(4deg)" },
-                    { transform: "translateY(0) scale(1) rotate(0)" },
-                ],
-                {
-                    duration: feedbackDuration,
-                    easing: "cubic-bezier(.22,.7,.25,1)",
-                }
-            );
-        }
-
-        if (badge?.animate) {
+        if (badge) {
             badge.animate(
                 [
                     { transform: "scale(1)" },
-                    { transform: "scale(1.3)" },
-                    { transform: "scale(.94)" },
+                    { transform: "scale(1.5)" },
+                    { transform: "scale(.9)" },
+                    { transform: "scale(1.15)" },
                     { transform: "scale(1)" },
                 ],
                 {
-                    duration: isMobile ? 800 : 650,
-                    easing: "cubic-bezier(.22,.7,.25,1)",
-                }
-            );
-        }
-
-        if (target.animate) {
-            target.animate(
-                [
-                    { boxShadow: "0 0 0 0 rgba(173,139,89,0)" },
-                    { boxShadow: "0 0 0 8px rgba(173,139,89,.18)" },
-                    { boxShadow: "0 0 0 14px rgba(173,139,89,0)" },
-                ],
-                {
-                    duration: isMobile ? 950 : 800,
+                    duration: 700,
                     easing: "ease-out",
                 }
             );
         }
     };
 
-    if (
-        reducedMotion ||
-        !imageUrl ||
-        !sourceElement ||
-        typeof sourceElement.getBoundingClientRect !== "function"
-    ) {
-        if (!reducedMotion) animateCart();
-        return;
-    }
-
-    const sourceRect = sourceElement.getBoundingClientRect();
-    const targetRect = target.getBoundingClientRect();
-
-    if (!sourceRect.width || !sourceRect.height) {
+    if (reducedMotion) {
         animateCart();
         return;
     }
 
-    // Keep image proportions.
-    const imageRatio = sourceRect.width / sourceRect.height;
+    const width = Math.min(130, Math.max(85, sourceRect.width * 0.58));
+    const ratio = sourceRect.width / sourceRect.height;
+    const height = Math.min(170, width / ratio);
 
-    let width = Math.min(
-        140,
-        Math.max(82, sourceRect.width * 0.58)
-    );
+    const startX = sourceRect.left + sourceRect.width / 2;
+    const startY = sourceRect.top + sourceRect.height / 2;
 
-    let height = width / imageRatio;
+    const endX = iconRect.left + iconRect.width / 2;
+    const endY = iconRect.top + iconRect.height / 2;
 
-    if (height > 180) {
-        height = 180;
-        width = height * imageRatio;
-    }
+    const dx = endX - startX;
+    const dy = endY - startY;
 
-    const startX =
-        sourceRect.left + (sourceRect.width - width) / 2;
-
-    const startY =
-        sourceRect.top + (sourceRect.height - height) / 2;
-
-    const startCenterX = startX + width / 2;
-    const startCenterY = startY + height / 2;
-
-    const targetCenterX =
-        targetRect.left + targetRect.width / 2;
-
-    const targetCenterY =
-        targetRect.top + targetRect.height / 2;
-
-    const dx = targetCenterX - startCenterX;
-    const dy = targetCenterY - startCenterY;
-
-    // Flying product container.
     const flight = document.createElement("div");
-
-    flight.setAttribute("aria-hidden", "true");
 
     Object.assign(flight.style, {
         position: "fixed",
@@ -152,29 +107,18 @@ export function animateProductToCart({
         top: `${startY}px`,
         width: `${width}px`,
         height: `${height}px`,
-        zIndex: "2147483000",
+        marginLeft: `${-width / 2}px`,
+        marginTop: `${-height / 2}px`,
+        zIndex: "2147483647",
         pointerEvents: "none",
         overflow: "hidden",
-        borderRadius: "12px",
+        borderRadius: "10px",
         padding: "3px",
         background: "#fff",
-        border: "1px solid rgba(173,139,89,.45)",
-        boxShadow: "0 15px 40px rgba(0,0,0,.22)",
+        border: "1px solid rgba(173,139,89,.5)",
+        boxShadow: "0 12px 35px rgba(0,0,0,.22)",
         transformOrigin: "center center",
         willChange: "transform, opacity",
-        perspective: "1000px",
-    });
-
-    // 3D image layer.
-    const inner = document.createElement("div");
-
-    Object.assign(inner.style, {
-        width: "100%",
-        height: "100%",
-        overflow: "hidden",
-        borderRadius: "9px",
-        transformStyle: "preserve-3d",
-        backfaceVisibility: "hidden",
     });
 
     const image = document.createElement("img");
@@ -184,128 +128,59 @@ export function animateProductToCart({
     image.draggable = false;
 
     Object.assign(image.style, {
-        display: "block",
         width: "100%",
         height: "100%",
+        display: "block",
         objectFit: "cover",
-        borderRadius: "9px",
-        backfaceVisibility: "hidden",
+        borderRadius: "7px",
     });
 
-    inner.appendChild(image);
-    flight.appendChild(inner);
-
+    flight.appendChild(image);
     document.body.appendChild(flight);
 
-    if (typeof flight.animate !== "function") {
-        flight.remove();
-        animateCart();
-        return;
-    }
-
-    // Mobile duration is configurable per ProductCard.
-    // Desktop remains 1.55 seconds.
     const duration = isMobile
-        ? mobileDuration
-        : 1550;
+        ? Math.min(4200, Math.max(3200, Number(mobileDuration) || 3600))
+        : 3200;
 
-    const easing = "cubic-bezier(.22,.68,.22,1)";
+    const lift = isMobile ? 65 : 90;
+    const arc = isMobile ? 125 : 155;
 
-    // Gentle 3D product rotation.
-    inner.animate(
-        [
-            {
-                transform:
-                    "perspective(1000px) rotateX(0deg) rotateY(0deg) rotateZ(0deg)",
-            },
-            {
-                offset: 0.25,
-                transform:
-                    "perspective(1000px) rotateX(7deg) rotateY(-10deg) rotateZ(-3deg)",
-            },
-            {
-                offset: 0.55,
-                transform:
-                    "perspective(1000px) rotateX(12deg) rotateY(13deg) rotateZ(3deg)",
-            },
-            {
-                offset: 0.82,
-                transform:
-                    "perspective(1000px) rotateX(18deg) rotateY(-8deg) rotateZ(-2deg)",
-            },
-            {
-                transform:
-                    "perspective(1000px) rotateX(25deg) rotateY(18deg) rotateZ(0deg)",
-            },
-        ],
-        {
-            duration,
-            easing,
-            fill: "forwards",
-        }
-    );
-
-    // Smooth curved movement toward navbar cart.
     const travel = flight.animate(
         [
             {
                 offset: 0,
-                transform:
-                    "translate3d(0,0,0) scale(1) rotate(0deg)",
+                transform: "translate3d(0,0,0) scale(1) rotate(0deg)",
                 opacity: 1,
             },
             {
                 offset: 0.2,
-                transform: `
-                    translate3d(
-                        ${dx * 0.12}px,
-                        ${dy * 0.12 - (isMobile ? 45 : 65)}px,
-                        20px
-                    )
-                    scale(.98)
-                    rotate(-3deg)
-                `,
+                transform: `translate3d(${dx * 0.15}px,${dy * 0.15 - lift}px,0) scale(1.02) rotate(-5deg)`,
                 opacity: 1,
             },
             {
-                offset: 0.52,
-                transform: `
-                    translate3d(
-                        ${dx * 0.48}px,
-                        ${dy * 0.48 - (isMobile ? 75 : 105)}px,
-                        60px
-                    )
-                    scale(.70)
-                    rotate(4deg)
-                `,
+                offset: 0.45,
+                transform: `translate3d(${dx * 0.4}px,${dy * 0.4 - arc}px,0) scale(.8) rotate(5deg)`,
                 opacity: 1,
             },
             {
-                offset: 0.8,
-                transform: `
-                    translate3d(
-                        ${dx * 0.84}px,
-                        ${dy * 0.84 - (isMobile ? 25 : 35)}px,
-                        90px
-                    )
-                    scale(.32)
-                    rotate(-2deg)
-                `,
-                opacity: 0.85,
+                offset: 0.7,
+                transform: `translate3d(${dx * 0.7}px,${dy * 0.7 - arc * 0.4}px,0) scale(.5) rotate(-4deg)`,
+                opacity: 1,
+            },
+            {
+                offset: 0.9,
+                transform: `translate3d(${dx * 0.92}px,${dy * 0.92}px,0) scale(.22) rotate(2deg)`,
+                opacity: 1,
             },
             {
                 offset: 1,
-                transform: `
-                    translate3d(${dx}px, ${dy}px, 120px)
-                    scale(.06)
-                    rotate(0deg)
-                `,
+                transform: `translate3d(${dx}px,${dy}px,0) scale(.02)`,
                 opacity: 0,
             },
         ],
         {
             duration,
-            easing,
+            easing: "cubic-bezier(.22,.68,.22,1)",
             fill: "forwards",
         }
     );
